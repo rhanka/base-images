@@ -13,7 +13,9 @@
 //                fix (grype --only-fixed), else "routine".
 //           Trial images never roll out.
 //   record  --decision decision.json --results dir [--today YYYY-MM-DD]
-//           append the rollout to rollout.json with the digests actually published.
+//           append the rollout to rollout.json with the digests actually published. A result with
+//           ok: false (an image that failed a gate, so was not published) is skipped: one blocked
+//           image does not hold back the others.
 //
 // rollout.json is what the dispatcher reads (P1: dry-run only). Production: each rollout that is green
 // in preprod gets its own owner GO (owner answer 2026-11-07, « À chaque mise à jour »).
@@ -78,6 +80,7 @@ if (cmd === 'decide') {
   for (const r of results) {
     const spec = cat.images[r.image];
     if (!spec || spec.trial || !decision.images[r.image]) continue;
+    if (r.ok === false) { console.log(`record: ${r.image} blocked by its build gates, keeps its current digest`); continue; }
     const prev = state.current[r.image];
     if (prev && prev.digest === r.digest) continue; // same digest: nothing to roll for this image
     entry.images[r.image] = { ref: imageRef(r.image, cat), track: spec.track, from: prev?.digest || null, to: r.digest, reasons: decision.images[r.image].reasons };

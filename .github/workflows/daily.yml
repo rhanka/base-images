@@ -153,8 +153,11 @@ jobs:
       attestations: write
 
   record:
+    # Runs even when one image failed its gate: the images that passed and were published are recorded
+    # (rollout.mjs record keeps only ok results), the blocked image keeps its current digest and the run
+    # stays red. Without this, one blocked image left every other published fix out of rollout.json.
     needs: [scan, build]
-    if: needs.scan.outputs.rollout == 'true'
+    if: ${{ !cancelled() && needs.scan.result == 'success' && needs.scan.outputs.rollout == 'true' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

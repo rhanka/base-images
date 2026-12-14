@@ -182,11 +182,14 @@ jobs:
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
           PUBLISHED: ${{ steps.publish.outputs.published || 'false' }}
+          # ok: every earlier step passed (gates, smoke, scan and, when publishing, publish/sign/verify).
+          # The daily record job rolls out only ok results: a blocked image keeps its current digest.
+          OK: ${{ job.status == 'success' }}
         run: |
           mkdir -p results
-          jq -n --arg image "$NAME" --arg digest "$DIGEST" --arg published "$PUBLISHED" \
+          jq -n --arg image "$NAME" --arg digest "$DIGEST" --arg published "$PUBLISHED" --arg ok "$OK" \
             --slurpfile b out/a/build.json --slurpfile g out/a/gates.json --slurpfile s out/a/scan.json \
-            '{image: $image, digest: $digest, published: ($published == "true"), lockSha256: $b[0].lockSha256, ref: $b[0].ref,
+            '{image: $image, digest: $digest, ok: ($ok == "true"), published: ($published == "true"), lockSha256: $b[0].lockSha256, ref: $b[0].ref,
               gates: $g[0].info, scan: [$s[0].results[] | {arch, total, cpeOnly, fixed}]}' > "results/$NAME.json" || true
           cat "results/$NAME.json" || true
           {
@@ -283,8 +286,10 @@ jobs:
   mirror:
     # Copy every Wolfi apk named in the committed locks to this repository's releases (design r2,
     # section 7): Wolfi deletes stale binaries six months after publication.
+    # Not tied to every image passing: one image blocked by its gate must not leave the locks of the
+    # images that were published unmirrored.
     needs: image
-    if: github.event_name != 'pull_request'
+    if: ${{ !cancelled() && needs.image.result != 'skipped' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

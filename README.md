@@ -144,8 +144,9 @@ Owner rule: « Supervision faille daily. En fonction des failles. Max 1/j min 1/
 - **Rollout** (`scripts/rollout.mjs`). An image rolls out when a fix is available, when it is new, or when
   its committed lock was published but not rolled out; at most one rollout per day; an image whose lock
   changed rolls out at least every 28 days even without a fix. The lane is `security` (72 h target) when a
-  published digest has a High/Critical with a fix, else `routine`. Production: each rollout that is green in
-  preprod gets its own owner GO.
+  published digest has a High/Critical with a fix, else `routine`. An image that fails a build gate is not
+  published and keeps its current digest; the images that passed are still recorded (the run stays red).
+  Production: each rollout that is green in preprod gets its own owner GO.
 - **Dispatcher** (`.github/workflows/dispatch.yml`, reusable). A tenant repository calls it on a schedule
   with its own `GITHUB_TOKEN`. It reads `rollout.json`, finds every `ghcr.io/rhanka/base/*@sha256:` reference
   in the tenant checkout and plans one pull request per repository, with the fixed advisory ids.
