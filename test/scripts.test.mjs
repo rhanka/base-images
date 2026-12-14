@@ -45,7 +45,7 @@ function decide(dir, fx, day) {
   return JSON.parse(fs.readFileSync(outFile, 'utf8'));
 }
 const cur = (since, lock = 'h') => ({ digest: 'sha256:a', lockSha256: lock, since });
-const allCurrent = (since) => ({ node: cur(since), 'node-poppler': cur(since), web: cur(since), cc: cur(since), toolbox: cur(since), 'node-dev': cur(since) });
+const allCurrent = (since) => ({ node: cur(since), 'node-poppler': cur(since), web: cur(since), cc: cur(since), toolbox: cur(since), 'node-dev': cur(since), 'geo-gdal': cur(since) });
 
 test('rollout: a fix available rolls out, routine lane', () => {
   const dir = tmpState([{ id: '2026-11-01', date: '2026-11-01' }], allCurrent('2026-11-01'));
@@ -108,4 +108,21 @@ test('fix gate: a newer locked version listed in secfixes is an available fix; C
   assert.deepEqual(r.cc.ids, ['CVE-2026-0001']); // fixed in the version the fresh lock reaches
   assert.equal(r.cc.pendingFixes[0].ids[0], 'CVE-2026-0002'); // listed, not yet reachable
   assert.equal(r.node.fixes.length, 0);
+});
+
+test('rollout record: an image blocked by its gates keeps its digest, the others are recorded', () => {
+  const dir = tmpState([{ id: '2026-11-27', date: '2026-11-27' }], allCurrent('2026-11-27'));
+  const decision = { date: '2026-12-03', reason: 'fix-available', lane: 'security', images: { node: { reasons: ['fix-available'], ids: ['CVE-1'] }, 'node-dev': { reasons: ['fix-available'], ids: ['CVE-2'] } } };
+  fs.writeFileSync(path.join(dir, 'decision.json'), JSON.stringify(decision));
+  const res = path.join(dir, 'results');
+  fs.mkdirSync(res);
+  fs.writeFileSync(path.join(res, 'node.json'), JSON.stringify({ image: 'node', digest: 'sha256:n2', ok: true, published: true, lockSha256: 'l1' }));
+  fs.writeFileSync(path.join(res, 'node-dev.json'), JSON.stringify({ image: 'node-dev', digest: 'sha256:d2', ok: false, published: false, lockSha256: 'l2' }));
+  const out = execFileSync('node', [path.join(ROOT, 'scripts/rollout.mjs'), 'record', '--state', path.join(dir, 'rollout.json'), '--decision', path.join(dir, 'decision.json'), '--results', res, '--today', '2026-12-03'], { encoding: 'utf8' });
+  assert.match(out, /node-dev blocked/);
+  const state = JSON.parse(fs.readFileSync(path.join(dir, 'rollout.json'), 'utf8'));
+  assert.equal(state.current.node.digest, 'sha256:n2');
+  assert.equal(state.current['node-dev'].digest, 'sha256:a');
+  assert.deepEqual(Object.keys(state.rollouts.at(-1).images), ['node']);
+  assert.deepEqual(state.rollouts.at(-1).ids, ['CVE-1']);
 });

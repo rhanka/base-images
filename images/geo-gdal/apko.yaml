@@ -1,6 +1,6 @@
-# CHECK ONLY (not published, not a P1 image): node:26 + the reduced GDAL from the melange workshop.
-# Proves that gdal-tools-geo resolves against Wolfi gdal, passes the runtime gates and runs. The geo-gdal
-# tenant variant itself is P3 (design r2, section 5.4).
+# geo-gdal:26 tenant variant for geo (design r2, section 5.4): node:26 + the reduced GDAL of the melange
+# workshop (gdal-tools-geo: ogr2ogr, ogrinfo, gdalinfo, gdal_translate, gdalsrsinfo) + the Wolfi gdal
+# library it links. Runtime image: no shell, no package manager, no Python.
 contents:
   keyring:
     - ./keys/wolfi-signing.rsa.pub
@@ -46,7 +46,7 @@ environment:
 annotations:
   org.opencontainers.image.source: https://github.com/rhanka/base-images
   org.opencontainers.image.vendor: rhanka
-  org.opencontainers.image.title: geo-gdal-check
+  org.opencontainers.image.title: ghcr.io/rhanka/base/geo-gdal
 
 archs:
   - x86_64

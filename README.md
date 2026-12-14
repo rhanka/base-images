@@ -16,6 +16,7 @@ workshop for the few packages Wolfi does not provide the way we need them. Publi
 | `ghcr.io/rhanka/base/cc` | `glibc` | runtime | glibc, libgcc, libstdc++, libatomic, CA, tzdata (Rust, C, C++ binaries) |
 | `ghcr.io/rhanka/base/toolbox` | `1` | jobs | busybox, s5cmd, `postgresql-18-client`, curl, jq (Jobs, init containers, `kubectl debug`) |
 | `ghcr.io/rhanka/base/node-dev` | `26` | dev | `node` + npm, busybox, bash, git, apk-tools (build stages, CI, dev containers) |
+| `ghcr.io/rhanka/base/geo-gdal` | `26` | runtime, tenant variant (geo) | `node` + `gdal-tools-geo` (`ogr2ogr`, `ogrinfo`, `gdalinfo`, `gdal_translate`, `gdalsrsinfo`) + the Wolfi `gdal` library; no shell |
 | `ghcr.io/rhanka/base/e2e` | `trial` | dev, trial | `node-dev` + the shared libraries and fonts Chromium headless needs; the browser comes from your Playwright version |
 
 Common contract: uid/gid 65532, no setuid/setgid file, read-only root filesystem compatible (write under
@@ -123,7 +124,7 @@ images/<name>/apko.yaml + apko.lock.json ───────┴► apko build,
     The subpackage `nodejs-26-official-npm` ships npm from the npm registry (sha512-pinned, same major as
     bundled): the npm bundled in Node 26.13.1 (11.20.0) carries fixable High advisories (`brace-expansion`, `undici`).
   - `gdal-tools-geo`: `ogr2ogr`, `ogrinfo`, `gdalinfo`, `gdal_translate`, `gdalsrsinfo` from the
-    sha256-pinned Wolfi `gdal-tools` apk, without its developer `.py` scripts and its `cmd:bash` dependency.
+    sha256-pinned Wolfi `gdal-tools` apk, without its developer `.py` scripts and its `cmd:bash` dependency. Shipped in `geo-gdal`.
   - `at-spi2-core-libatspi`: `libatspi.so.0` without the Python bindings that make Wolfi's `at-spi2-core`
     depend on `python-3.13-base` (Chromium needs the library, through `libatk-bridge`).
   - `nginx-unprivileged-config`: the nginx configuration of `web` (files only).
@@ -144,8 +145,9 @@ Owner rule: « Supervision faille daily. En fonction des failles. Max 1/j min 1/
 - **Rollout** (`scripts/rollout.mjs`). An image rolls out when a fix is available, when it is new, or when
   its committed lock was published but not rolled out; at most one rollout per day; an image whose lock
   changed rolls out at least every 28 days even without a fix. The lane is `security` (72 h target) when a
-  published digest has a High/Critical with a fix, else `routine`. Production: each rollout that is green in
-  preprod gets its own owner GO.
+  published digest has a High/Critical with a fix, else `routine`. An image that fails a build gate is not
+  published and keeps its current digest; the images that passed are still recorded (the run stays red).
+  Production: each rollout that is green in preprod gets its own owner GO.
 - **Dispatcher** (`.github/workflows/dispatch.yml`, reusable). A tenant repository calls it on a schedule
   with its own `GITHUB_TOKEN`. It reads `rollout.json`, finds every `ghcr.io/rhanka/base/*@sha256:` reference
   in the tenant checkout and plans one pull request per repository, with the fixed advisory ids.
@@ -156,8 +158,8 @@ Owner rule: « Supervision faille daily. En fonction des failles. Max 1/j min 1/
 In place: the images above, the melange workshop and its mirror, the build gates, cosign signatures, SBOM
 and provenance attestations, the daily supervision with the fix-available gate and the rollout policy, the
 dispatcher in dry-run, the copy of locked Wolfi apks. Later phases: the dispatcher opening PRs and the
-Dependabot preset for third-party images (P3), cluster admission (P2), tenant variants (`geo-gdal` is P3;
-`test/geo-gdal` only checks that the reduced GDAL resolves, passes the runtime gates and runs), an automated
+Dependabot preset for third-party images (P3), cluster admission (P2), the other tenant variants
+(`geo-gdal` is published, P3), an automated
 Node.js bump PR (the daily job reports new releases).
 
 `e2e` is a trial: Playwright's own Chromium headless shell renders a page on it (`test/e2e-trial`, run by
