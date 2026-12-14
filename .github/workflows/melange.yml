@@ -79,7 +79,10 @@ jobs:
           keydir=$(mktemp -d)
           (cd "$keydir" && melange keygen "${id}-${ARCH}.rsa" >/dev/null)
           export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct -- "$recipe")
-          (cd melange && melange build "${RECIPE}.yaml" --arch "$ARCH" --runner docker \
+          # files a recipe ships from this repository live in melange/<recipe>/ (copied into the workspace);
+          # a change there needs a new version or epoch, like any change of the package
+          src=(); if [ -d "melange/${RECIPE}" ]; then src=(--source-dir "./${RECIPE}"); fi
+          (cd melange && melange build "${RECIPE}.yaml" "${src[@]}" --arch "$ARCH" --runner docker \
             --signing-key "$keydir/${id}-${ARCH}.rsa" --out-dir "$RUNNER_TEMP/out" \
             --git-commit "$GITHUB_SHA" --git-repo-url "https://github.com/${GITHUB_REPOSITORY}")
           mkdir -p "$RUNNER_TEMP/stage"
