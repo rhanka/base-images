@@ -6,10 +6,20 @@
 # npm: the subpackage ships npm ${{vars.npm-version}} from the npm registry (sha512 = registry dist.integrity),
 # not the npm bundled in the Node tarball: Node 26.13.1 bundles npm 11.20.0, whose brace-expansion 5.0.9 and
 # undici 6.28.0 carry fixable High advisories (grype gate). Same npm major as bundled.
+#
+# tar: every npm release (11.21.3, 12.2.3) vendors tar 7.5.22, whose High advisories are fixed only in
+# tar >= 8.0.2, and tar 8 dropped the stream API npm calls. The subpackage replaces npm's node_modules/tar
+# by npm-tar-compat (nodejs-26-official/npm-tar-compat in this repository: tar 7 call shapes, Node.js
+# standard library only) with the unmodified tar ${{vars.tar-version}} from the npm registry nested under it
+# (sha512 = registry dist.integrity). The build fails if npm's tar call sites change (list below).
+# Remove both when npm ships tar 8.
+#
+# node-gyp/gyp (the Python half of node-gyp: 58 .py files in npm 11.21.3) is dropped: there is no Python in the images,
+# so node-gyp source builds stop at "find Python" with or without it; node-gyp install (headers) is JS.
 package:
   name: nodejs-26-official
   version: 26.13.1
-  epoch: 0
+  epoch: 1
   description: "Node.js 26 LTS, official nodejs.org linux binary repackaged (bundled OpenSSL and ICU)"
   url: https://nodejs.org/
   copyright:
@@ -25,7 +35,8 @@ package:
       - libatomic
 
 vars:
-  npm-version: 11.21.2
+  npm-version: 11.21.3
+  tar-version: 8.1.8
 
 environment:
   contents:
@@ -52,10 +63,18 @@ pipeline:
   - uses: fetch
     with:
       uri: https://registry.npmjs.org/npm/-/npm-${{vars.npm-version}}.tgz
-      expected-sha512: ec73c0a64f807e53146af4ac78bd4f9ba0a762a3081e4e77c7e2a6ba1aa64c3a8f9233cc8312294cf713aac13dd4428dc3880504957d7e75e249d1a6d435eaf4
+      expected-sha512: e427fe8c4f9772d6e11ffce338ea970be8adcbb79e73f4e4938425dfcb5feb0fb586da76c183c7984e1cd51d44b370d8db6ec0735e3e48bae5609c2406271b4e
       directory: npm-src
       purl-name: npm
       purl-version: ${{vars.npm-version}}
+  - runs: mkdir -p tar-src
+  - uses: fetch
+    with:
+      uri: https://registry.npmjs.org/tar/-/tar-${{vars.tar-version}}.tgz
+      expected-sha512: 5571d278db73cedf3655323b59e18a702b47d4a89861870693a6a085f269565225ab1ccce9357da08edc80979d7b78043a450c0c75c1419f2f9efafbcedbd22f
+      directory: tar-src
+      purl-name: tar
+      purl-version: ${{vars.tar-version}}
   - runs: |
       install -Dm755 bin/node "${{targets.destdir}}/usr/bin/node"
       install -Dm644 LICENSE "${{targets.destdir}}/usr/share/licenses/${{package.name}}/LICENSE"
@@ -78,6 +97,24 @@ subpackages:
           ln -s ../lib/node_modules/npm/bin/npx-cli.js "${{targets.subpkgdir}}/usr/bin/npx"
           # Windows launchers are dead weight on Linux.
           find "${{targets.subpkgdir}}/usr/lib/node_modules/npm" \( -name '*.cmd' -o -name '*.ps1' \) -delete
+      - runs: |
+          # tar 8 under npm (see the header). Fail if npm's tar call sites are not the ones the shim covers.
+          npm="${{targets.subpkgdir}}/usr/lib/node_modules/npm"
+          (cd "$npm" && find . -name '*.js' -exec grep -l "require('tar')" {} + | sort) > tar-callers.txt
+          printf '%s\n' ./lib/commands/stage/download.js ./lib/utils/tar.js ./node_modules/libnpmdiff/lib/tarball.js \
+            ./node_modules/libnpmdiff/lib/untar.js ./node_modules/node-gyp/lib/install.js ./node_modules/pacote/lib/dir.js \
+            ./node_modules/pacote/lib/fetcher.js > tar-callers.expected
+          diff tar-callers.expected tar-callers.txt
+          grep -q '"version": "${{vars.tar-version}}"' tar-src/package.json
+          grep -q '"version": "${{vars.tar-version}}"' npm-tar-compat/package.json
+          rm -rf "$npm/node_modules/tar"
+          install -Dm644 npm-tar-compat/index.js "$npm/node_modules/tar/index.js"
+          install -Dm644 npm-tar-compat/package.json "$npm/node_modules/tar/package.json"
+          mkdir -p "$npm/node_modules/tar/node_modules"
+          cp -a tar-src "$npm/node_modules/tar/node_modules/tar"
+          # node-gyp without its Python half (see the header)
+          rm -rf "$npm/node_modules/node-gyp/gyp"
+          test -z "$(find "$npm" -name '*.py')"
 
 update:
   enabled: false # bumps by reviewed PR; the daily scan reports new Node 26 releases (index.json)
