@@ -1,4 +1,6 @@
-# toolbox jobs image: busybox, s5cmd, postgresql-18-client, curl, jq. For Jobs, init containers and kubectl debug. Shell (busybox) allowed, no package manager, no kubectl.
+# toolbox jobs image: busybox, s5cmd, postgresql-18-client, curl, jq, kubectl 1.36. For Jobs, init containers and kubectl debug.
+# Shell (busybox) allowed, no package manager. kubectl is back (design r2 had removed it on version skew): the cluster
+# runs v1.36.6 and Wolfi kubectl-1.36 is within one minor of it; bump the stream with the cluster.
 contents:
   keyring:
     - ./keys/wolfi-signing.rsa.pub
@@ -13,6 +15,8 @@ contents:
     - postgresql-18-client
     - curl
     - jq
+    - kubectl-1.36
+    - kubectl-1.36-default
 accounts:
   groups:
     - groupname: nonroot

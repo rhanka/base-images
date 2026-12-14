@@ -93,7 +93,7 @@
         [
           "/bin/sh",
           "-c",
-          "s5cmd version && pg_dump --version && curl --version | head -1 && jq --version"
+          "s5cmd version && pg_dump --version && curl --version | head -1 && jq --version && kubectl version --client"
         ]
       ]
     },
