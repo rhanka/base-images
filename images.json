@@ -90,6 +90,41 @@
         ]
       ]
     },
+    "geo-gdal": {
+      "track": "26",
+      "kind": "runtime",
+      "budgetMB": 230,
+      "platform": [
+        "nodejs-26-official",
+        "gdal-tools-geo"
+      ],
+      "smoke": [
+        [
+          "-e",
+          "console.log(process.version)"
+        ],
+        [
+          "--entrypoint=/usr/bin/ogr2ogr",
+          "--version"
+        ],
+        [
+          "--entrypoint=/usr/bin/ogrinfo",
+          "--version"
+        ],
+        [
+          "--entrypoint=/usr/bin/gdalinfo",
+          "--version"
+        ],
+        [
+          "--entrypoint=/usr/bin/gdal_translate",
+          "--version"
+        ],
+        [
+          "--entrypoint=/usr/bin/gdalsrsinfo",
+          "--version"
+        ]
+      ]
+    },
     "e2e": {
       "track": "trial",
       "kind": "dev",
