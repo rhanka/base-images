@@ -38,6 +38,28 @@
         ]
       ]
     },
+    "node-poppler-jobs": {
+      "track": "26",
+      "kind": "jobs",
+      "budgetMB": 86,
+      "platform": [
+        "nodejs-26-official"
+      ],
+      "smoke": [
+        [
+          "-v"
+        ],
+        [
+          "--entrypoint=/usr/bin/pdftotext",
+          "-v"
+        ],
+        [
+          "--entrypoint=/bin/sh",
+          "-c",
+          "flock --version; find --help >/dev/null && flock /tmp/lock true && d=$(mktemp -d) && cp /etc/os-release \"$d\" && chmod 600 \"$d/os-release\" && mkdir \"$d/x\" && grep -q ID \"$d/os-release\" && sed -n 1p \"$d/os-release\" | tail -1"
+        ]
+      ]
+    },
     "web": {
       "track": "mainline",
       "kind": "runtime",
