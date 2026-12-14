@@ -12,6 +12,7 @@ on:
       - "keys/wolfi-signing.rsa.pub"
       - "scripts/**"
       - "test/e2e-trial/**"
+      - "test/npm-tar8/**"
       - ".github/workflows/build.yml"
   workflow_dispatch:
     inputs:
@@ -116,6 +117,12 @@ jobs:
         run: node scripts/gates.mjs "$NAME" out/a/image.tar --report out/a/gates.json
       - name: Smoke run (amd64, read-only rootfs, non-root, no capabilities)
         run: node scripts/smoke.mjs "$NAME" out/a/image.tar
+      - name: npm on tar 8 (node-dev; every npm call site of tar, against the public registry)
+        if: env.NAME == 'node-dev'
+        run: |
+          docker run --rm --read-only --tmpfs /tmp:exec --tmpfs /home/nonroot:exec,uid=65532,gid=65532 \
+            --security-opt no-new-privileges --cap-drop ALL -v "$PWD/test/npm-tar8:/t:ro" \
+            ghcr.io/rhanka/base/node-dev:26-amd64 /t/run.sh /tmp/w
       - name: grype --only-fixed --fail-on high (both architectures)
         run: node scripts/scan.mjs tar "$NAME" out/a/image.tar --report out/a/scan.json
       - name: Publish (only when the digest changed)

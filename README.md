@@ -122,7 +122,10 @@ images/<name>/apko.yaml + apko.lock.json ───────┴► apko build,
     requires a `VALIDSIG` from a listed primary fingerprint (an expired or revoked key fails even though gpg
     exits 0), and requires the recipe's sha256 values to equal the signed ones. It blocks the melange build.
     The subpackage `nodejs-26-official-npm` ships npm from the npm registry (sha512-pinned, same major as
-    bundled): the npm bundled in Node 26.13.1 (11.20.0) carries fixable High advisories (`brace-expansion`, `undici`).
+    bundled; introduced when the npm bundled in Node 26.13.1, 11.20.0, carried fixable High advisories).
+    npm's vendored `tar` 7 (High advisories fixed only in tar 8) is replaced by `npm-tar-compat`
+    (`melange/nodejs-26-official/npm-tar-compat`: the tar 7 call shapes npm uses, over the unmodified registry
+    tar 8 nested under it; checked by `test/npm-tar8/run.sh`), and node-gyp ships without its Python `gyp/`.
   - `gdal-tools-geo`: `ogr2ogr`, `ogrinfo`, `gdalinfo`, `gdal_translate`, `gdalsrsinfo` from the
     sha256-pinned Wolfi `gdal-tools` apk, without its developer `.py` scripts and its `cmd:bash` dependency. Shipped in `geo-gdal`.
   - `at-spi2-core-libatspi`: `libatspi.so.0` without the Python bindings that make Wolfi's `at-spi2-core`
