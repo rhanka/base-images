@@ -1,0 +1,11 @@
+{
+  "name": "tar",
+  "version": "8.1.8",
+  "description": "npm-tar-compat (rhanka/base-images): tar 7 call shapes used by npm 11, over the unmodified tar 8 nested in node_modules/tar. Version = that nested tar.",
+  "license": "MIT",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": ">=22"
+  }
+}
