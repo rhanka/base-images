@@ -4,8 +4,9 @@
 # Built once per version and stored in the apk mirror (release assets); image builds never rebuild it.
 #
 # npm: the subpackage ships npm ${{vars.npm-version}} from the npm registry (sha512 = registry dist.integrity),
-# not the npm bundled in the Node tarball: Node 26.13.1 bundles npm 11.20.0, whose brace-expansion 5.0.9 and
-# undici 6.28.0 carry fixable High advisories (grype gate). Same npm major as bundled.
+# not the npm bundled in the Node tarball (introduced when Node 26.13.1 bundled npm 11.20.0, whose
+# brace-expansion 5.0.9 and undici 6.28.0 carried fixable High advisories), so npm is pinned and patched here.
+# Same npm major as bundled (Node 26.15.0 bundles npm 11.21.3).
 #
 # tar: every npm release (11.21.3, 12.2.3) vendors tar 7.5.22, whose High advisories are fixed only in
 # tar >= 8.0.2, and tar 8 dropped the stream API npm calls. The subpackage replaces npm's node_modules/tar
@@ -18,8 +19,8 @@
 # so node-gyp source builds stop at "find Python" with or without it; node-gyp install (headers) is JS.
 package:
   name: nodejs-26-official
-  version: 26.13.1
-  epoch: 1
+  version: 26.15.0
+  epoch: 0
   description: "Node.js 26 LTS, official nodejs.org linux binary repackaged (bundled OpenSSL and ICU)"
   url: https://nodejs.org/
   copyright:
@@ -53,12 +54,12 @@ pipeline:
     uses: fetch
     with:
       uri: https://nodejs.org/dist/v${{package.version}}/node-v${{package.version}}-linux-x64.tar.xz
-      expected-sha256: 5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864 # x64
+      expected-sha256: 8cca2e7a67e8e7d21ba7929638b18c5ad1c77a3229c1105b687dd1522b7c3fc6 # x64
   - if: ${{build.arch}} == 'aarch64'
     uses: fetch
     with:
       uri: https://nodejs.org/dist/v${{package.version}}/node-v${{package.version}}-linux-arm64.tar.xz
-      expected-sha256: 89e1853138db51e8b82d3e98ba9c0d3f2956a28e5e55ea1b7e12d25aae92d5dd # arm64
+      expected-sha256: 9e5b85bcf94d014fa1790a3215f9d72974ad5832fa9f9b9459fa01d415fd30af # arm64
   - runs: mkdir -p npm-src
   - uses: fetch
     with:
