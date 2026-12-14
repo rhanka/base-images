@@ -15,7 +15,7 @@ workshop for the few packages Wolfi does not provide the way we need them. Publi
 | `ghcr.io/rhanka/base/node-poppler-jobs` | `26` | jobs, tenant variant | `node-poppler` + busybox (`sh`, `flock`, `cp`, `chmod`, `mkdir`, `mktemp`, `find`, `grep`, `sed`, `tail`, ...) for Jobs whose command is a shell script |
 | `ghcr.io/rhanka/base/web` | `mainline` | runtime | nginx mainline on port 8080, pid and temp files under `/tmp`, logs to stdout/stderr |
 | `ghcr.io/rhanka/base/cc` | `glibc` | runtime | glibc, libgcc, libstdc++, libatomic, CA, tzdata (Rust, C, C++ binaries) |
-| `ghcr.io/rhanka/base/toolbox` | `1` | jobs | busybox, s5cmd, `postgresql-18-client`, curl, jq, `kubectl` 1.36 (Jobs, init containers, `kubectl debug`) |
+| `ghcr.io/rhanka/base/toolbox` | `1` | jobs | busybox, s5cmd, `postgresql-18-client`, curl, jq, `kubectl` 1.37 (Jobs, init containers, `kubectl debug`) |
 | `ghcr.io/rhanka/base/node-dev` | `26` | dev | `node` + npm, busybox, bash, git, apk-tools (build stages, CI, dev containers) |
 | `ghcr.io/rhanka/base/geo-gdal` | `26` | runtime, tenant variant (geo) | `node` + `gdal-tools-geo` (`ogr2ogr`, `ogrinfo`, `gdalinfo`, `gdal_translate`, `gdalsrsinfo`) + the Wolfi `gdal` library; no shell |
 | `ghcr.io/rhanka/base/e2e` | `trial` | dev, trial | `node-dev` + the shared libraries and fonts Chromium headless needs; the browser comes from your Playwright version |

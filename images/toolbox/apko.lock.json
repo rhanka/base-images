@@ -2,7 +2,7 @@
   "version": "v1",
   "config": {
     "name": "images/toolbox/apko.yaml",
-    "checksum": "sha256-4qzZRK6DXJ32rmMcwqR1/nruFX1gt6Ss5Q5bfRUMMxA="
+    "checksum": "sha256-ngsJBY2lOby5Kv19jY2MmhgxYx8RhTtp0SXQGPWmKEc="
   },
   "contents": {
     "keyring": [
@@ -826,42 +826,42 @@
         "checksum": "Q1GJLVdjbVoefkaWuAzkCxf5KAkFM="
       },
       {
-        "name": "kubectl-1.36",
-        "url": "https://packages.wolfi.dev/os/x86_64/kubectl-1.36-1.36.4-r8.apk",
-        "version": "1.36.4-r8",
+        "name": "kubectl-1.37",
+        "url": "https://packages.wolfi.dev/os/x86_64/kubectl-1.37-1.37.4-r1.apk",
+        "version": "1.37.4-r1",
         "architecture": "x86_64",
         "signature": {
           "range": "",
           "checksum": ""
         },
         "control": {
-          "range": "bytes=0-13873",
-          "checksum": "sha1-8alC/IQFXZB7rELoLSbqqK1bcqU="
+          "range": "bytes=0-23894",
+          "checksum": "sha1-ux/SAIdtdb2RqDJnbvLeUkt4h4U="
         },
         "data": {
-          "range": "bytes=13874-18975156",
-          "checksum": "sha256-Noib59Rw2BjazwVBFeGV76LwzC2joHfhZWx9XD/2Cjw="
+          "range": "bytes=23895-19565393",
+          "checksum": "sha256-qYjm63Cud0+M+w/G7W+NBMUMpWp376xtn84kw8RwhQw="
         },
-        "checksum": "Q18alC/IQFXZB7rELoLSbqqK1bcqU="
+        "checksum": "Q1ux/SAIdtdb2RqDJnbvLeUkt4h4U="
       },
       {
-        "name": "kubectl-1.36-default",
-        "url": "https://packages.wolfi.dev/os/x86_64/kubectl-1.36-default-1.36.4-r8.apk",
-        "version": "1.36.4-r8",
+        "name": "kubectl-1.37-default",
+        "url": "https://packages.wolfi.dev/os/x86_64/kubectl-1.37-default-1.37.4-r1.apk",
+        "version": "1.37.4-r1",
         "architecture": "x86_64",
         "signature": {
           "range": "",
           "checksum": ""
         },
         "control": {
-          "range": "bytes=0-13866",
-          "checksum": "sha1-GlFkhh6ig1+UxNqIU3HhmgWotl8="
+          "range": "bytes=0-23890",
+          "checksum": "sha1-ehyt18K/tQTAMEyWq/IQhkGp3nQ="
         },
         "data": {
-          "range": "bytes=13867-15444",
-          "checksum": "sha256-oXZvtTpVP+51bQU1j9j9ut8WcLAQDV4H7EN9LfdkUdQ="
+          "range": "bytes=23891-25465",
+          "checksum": "sha256-nDdguIRynf1jrbfMP+1kTogH/3JgPXLfszT3RCyKvWA="
         },
-        "checksum": "Q1GlFkhh6ig1+UxNqIU3HhmgWotl8="
+        "checksum": "Q1ehyt18K/tQTAMEyWq/IQhkGp3nQ="
       },
       {
         "name": "libedit",
@@ -1814,42 +1814,42 @@
         "checksum": "Q1naaJlDFbBbdhiJWsl5drTgNPx4s="
       },
       {
-        "name": "kubectl-1.36",
-        "url": "https://packages.wolfi.dev/os/aarch64/kubectl-1.36-1.36.4-r8.apk",
-        "version": "1.36.4-r8",
+        "name": "kubectl-1.37",
+        "url": "https://packages.wolfi.dev/os/aarch64/kubectl-1.37-1.37.4-r1.apk",
+        "version": "1.37.4-r1",
         "architecture": "aarch64",
         "signature": {
           "range": "",
           "checksum": ""
         },
         "control": {
-          "range": "bytes=0-13910",
-          "checksum": "sha1-bHZeGjpOyeJPcXNTh2mihRMsSXs="
+          "range": "bytes=0-23932",
+          "checksum": "sha1-YKT6ooxwmucDm0Tqz+vBWJGw8HQ="
         },
         "data": {
-          "range": "bytes=13911-16806858",
-          "checksum": "sha256-fR2n565NspZf557o7yW5AQqgo66L4CPCqIzCExTDNo4="
+          "range": "bytes=23933-17319645",
+          "checksum": "sha256-LYmBzX1E6Dw31eH/ns15cj9stQgHQzQn1P08KPdx7ns="
         },
-        "checksum": "Q1bHZeGjpOyeJPcXNTh2mihRMsSXs="
+        "checksum": "Q1YKT6ooxwmucDm0Tqz+vBWJGw8HQ="
       },
       {
-        "name": "kubectl-1.36-default",
-        "url": "https://packages.wolfi.dev/os/aarch64/kubectl-1.36-default-1.36.4-r8.apk",
-        "version": "1.36.4-r8",
+        "name": "kubectl-1.37-default",
+        "url": "https://packages.wolfi.dev/os/aarch64/kubectl-1.37-default-1.37.4-r1.apk",
+        "version": "1.37.4-r1",
         "architecture": "aarch64",
         "signature": {
           "range": "",
           "checksum": ""
         },
         "control": {
-          "range": "bytes=0-13905",
-          "checksum": "sha1-1YtD9CxGmGTsuiGb5m9Gn4qIUg4="
+          "range": "bytes=0-23927",
+          "checksum": "sha1-ULbuCBscBlGU5lvyrO4Uhn5BZhk="
         },
         "data": {
-          "range": "bytes=13906-15483",
-          "checksum": "sha256-vRXIyfBH7FUccTrvqerSJ3UBPfImUr6NAX/fq69vryM="
+          "range": "bytes=23928-25501",
+          "checksum": "sha256-26OFkt3htbpAa2hKhBF4m/NkyiHNm3HG28a5UmRmkqU="
         },
-        "checksum": "Q11YtD9CxGmGTsuiGb5m9Gn4qIUg4="
+        "checksum": "Q1ULbuCBscBlGU5lvyrO4Uhn5BZhk="
       },
       {
         "name": "libedit",
