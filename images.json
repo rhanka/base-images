@@ -87,7 +87,7 @@
     "toolbox": {
       "track": "1",
       "kind": "jobs",
-      "budgetMB": 30,
+      "budgetMB": 48,
       "platform": [],
       "smoke": [
         [
