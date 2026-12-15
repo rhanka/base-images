@@ -16,13 +16,14 @@ workshop for the few packages Wolfi does not provide the way we need them. Publi
 | `ghcr.io/rhanka/base/web` | `mainline` | runtime | nginx mainline on port 8080, pid and temp files under `/tmp`, logs to stdout/stderr |
 | `ghcr.io/rhanka/base/cc` | `glibc` | runtime | glibc, libgcc, libstdc++, libatomic, CA, tzdata (Rust, C, C++ binaries) |
 | `ghcr.io/rhanka/base/toolbox` | `1` | jobs | busybox, s5cmd, `postgresql-18-client`, curl, jq, `kubectl` 1.37 (Jobs, init containers, `kubectl debug`) |
+| `ghcr.io/rhanka/base/toolbox-bash` | `1` | jobs, tenant variant | busybox, bash 5, libgcc, curl, jq, CA, tzdata (no s5cmd, psql or kubectl) for Jobs that run bash scripts and glibc binaries linked against `libgcc_s` (Rust) |
 | `ghcr.io/rhanka/base/node-dev` | `26` | dev | `node` + npm, busybox, bash, git, apk-tools (build stages, CI, dev containers) |
 | `ghcr.io/rhanka/base/geo-gdal` | `26` | runtime, tenant variant (geo) | `node` + `gdal-tools-geo` (`ogr2ogr`, `ogrinfo`, `gdalinfo`, `gdal_translate`, `gdalsrsinfo`) + the Wolfi `gdal` library; no shell |
 | `ghcr.io/rhanka/base/e2e` | `trial` | dev, trial | `node-dev` + the shared libraries and fonts Chromium headless needs; the browser comes from your Playwright version |
 
 Common contract: uid/gid 65532, no setuid/setgid file, read-only root filesystem compatible (write under
 `/tmp`), `/etc/os-release` and the apk database kept so scanners match the Wolfi feed, `linux/amd64` and
-`linux/arm64`. Runtime images contain no shell and no package manager; jobs images (`toolbox`, `node-poppler-jobs`) have busybox only; dev images
+`linux/arm64`. Runtime images contain no shell and no package manager; jobs images (`toolbox`, `node-poppler-jobs`) have busybox only, `toolbox-bash` busybox and bash; dev images
 are never long-running services. No image contains a Python interpreter, `libpython` or a `*.py` file
 outside a short allowlist of inert files (gdb helpers; npm's `node-gyp/gyp` in dev images only, no longer
 shipped since npm moved to tar 8 in the workshop package; see "Native addons").
@@ -51,7 +52,8 @@ The digest that tenants should use for each image is in [`rollout.json`](rollout
 
 Services (Deployments) run on a runtime image: no shell, so no `sh -c` command, no entrypoint script and no
 `exec` probe that calls a shell. Jobs and CronJobs whose command is a shell script run on a jobs image:
-`toolbox` (data and cluster tooling) or `node-poppler-jobs` (the `node-poppler` content plus busybox). When a
+`toolbox` (data and cluster tooling) or `node-poppler-jobs` (the `node-poppler` content plus busybox). A Job
+whose scripts are `#!/usr/bin/env bash` (arrays, `<<<`, `$EPOCHREALTIME`) runs on `toolbox-bash`. When a
 script only chains a few commands, calling `node` directly (`command: ["node", "dist/cli.js", ...]`) keeps the
 Job on a runtime image.
 
