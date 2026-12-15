@@ -2,8 +2,14 @@
 // Smoke-run a built image (amd64) with docker: read-only root filesystem, non-root, no new privileges.
 //
 //   node scripts/smoke.mjs <name> <image.tar>
+//
+// A smoke command is the docker run arguments after the image. Two pseudo-flags are taken out first:
+//   --entrypoint=<path>   passed to docker run before the image
+//   --stdin=<repo file>   the file (a committed test fixture) is fed to the container's stdin (docker run -i)
+import fs from 'node:fs';
+import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { catalog, imageRef } from './lib.mjs';
+import { ROOT, catalog, imageRef } from './lib.mjs';
 
 const [name, tar] = process.argv.slice(2);
 const cat = catalog();
@@ -18,8 +24,9 @@ const base = ['run', '--rm', '--read-only', '--tmpfs', '/tmp', '--security-opt',
 let failed = 0;
 for (const cmd of spec.smoke) {
   const flags = cmd.filter((a) => a.startsWith('--entrypoint='));
-  const args = cmd.filter((a) => !a.startsWith('--entrypoint='));
-  const r = spawnSync('docker', [...base, ...flags, ref, ...args], { encoding: 'utf8' });
+  const stdin = cmd.filter((a) => a.startsWith('--stdin=')).map((a) => fs.readFileSync(path.join(ROOT, a.slice(8))))[0];
+  const args = cmd.filter((a) => !a.startsWith('--entrypoint=') && !a.startsWith('--stdin='));
+  const r = spawnSync('docker', [...base, ...(stdin ? ['-i'] : []), ...flags, ref, ...args], { encoding: 'utf8', input: stdin });
   const outText = (r.stdout + r.stderr).trim().split('\n').slice(0, 4).join(' | ');
   console.log(`${r.status === 0 ? 'OK  ' : 'FAIL'} ${name}: ${cmd.join(' ')} -> ${outText}`);
   if (r.status !== 0) failed++;

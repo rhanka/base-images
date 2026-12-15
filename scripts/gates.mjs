@@ -5,7 +5,8 @@
 //
 // Gates (design r2 section 5.5):
 //   python      no interpreter, no libpython, no python shebang, no *.py outside the inert allowlist
-//   shell       runtime images: none of sh/ash/bash/dash/busybox/...; jobs images: busybox only
+//   shell       runtime images: none of sh/ash/bash/dash/busybox/...; jobs images: busybox, plus the shells
+//               listed in the image's images.json "shells" (jobs images only, e.g. toolbox-bash: ["bash"])
 //   pkgmgr      no apk/npm/pip/... outside dev images
 //   setuid      no setuid/setgid file
 //   apk-deps    runtime images: no installed package depends on a shell; no image depends on Python
@@ -27,7 +28,8 @@ if (!spec || !tarFile) { console.error('usage: gates.mjs <name> <image.tar> [--r
 const kind = spec.kind;
 
 const SHELLS = ['sh', 'ash', 'bash', 'dash', 'busybox', 'zsh', 'ksh', 'mksh', 'csh', 'tcsh', 'fish'];
-const JOB_SHELLS = ['sh', 'ash', 'busybox'];
+const JOB_SHELLS = ['sh', 'ash', 'busybox', ...(kind === 'jobs' ? spec.shells || [] : [])];
+if (spec.shells && kind !== 'jobs') { console.error(`${name}: "shells" is only allowed on jobs images (kind ${kind})`); process.exit(2); }
 const PKG_MANAGERS = ['apk', 'apt', 'apt-get', 'dpkg', 'rpm', 'dnf', 'yum', 'microdnf', 'pip', 'pip3', 'npm', 'npx', 'yarn', 'pnpm', 'corepack'];
 const PY_ALLOW = [
   /^usr\/lib\/libstdc\+\+\.so\.[0-9.]+-gdb\.py$/,
