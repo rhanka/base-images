@@ -2,7 +2,7 @@
   "version": "v1",
   "config": {
     "name": "images/toolbox-bash/apko.yaml",
-    "checksum": "sha256-Q6SaKWr8YWgUUmunN0gZ+v6LfXyBKTcl4NrYQFUK+hI="
+    "checksum": "sha256-Di/vmjbTt4E7egHZDYLiSTpySIylPLBFEEstdSDm7R4="
   },
   "contents": {
     "keyring": [

@@ -2,8 +2,9 @@
 # For Jobs that run bash scripts and glibc binaries linked against libgcc_s (Rust), such as surch's bench-driver.
 # Shells allowed: busybox and bash only (images.json "shells"), no package manager. No coreutils, procps, gawk,
 # gzip or unzip packages: the busybox applets (awk, sort, timeout, mktemp, sha256sum, gzip/gunzip/zcat, unzip,
-# wget) cover them. No s5cmd, psql or kubectl: the bench scripts do not call them, and each adds a Go binary or the
-# libpq stack to scan and roll out (size and advisories); a Job that needs them runs on toolbox.
+# tar) cover them; HTTP is curl (Wolfi busybox has no wget applet). No s5cmd, psql or kubectl: the bench scripts
+# do not call them, and each adds a Go binary or the libpq stack to scan and roll out (size and advisories); a Job
+# that needs them runs on toolbox.
 contents:
   keyring:
     - ./keys/wolfi-signing.rsa.pub

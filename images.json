@@ -130,7 +130,7 @@
         [
           "/bin/sh",
           "-c",
-          "curl --version | head -1 && jq --version && ls /usr/lib/libgcc_s.so.1 && for a in awk sed sort timeout mktemp sha256sum wget; do command -v $a >/dev/null || exit 1; done"
+          "curl --version | head -1 && jq --version && ls /usr/lib/libgcc_s.so.1 && for a in awk sed sort timeout mktemp sha256sum tar; do command -v $a >/dev/null || exit 1; done"
         ]
       ]
     },
