@@ -12,19 +12,20 @@ workshop for the few packages Wolfi does not provide the way we need them. Publi
 |---|---|---|---|
 | `ghcr.io/rhanka/base/node` | `26` | runtime | glibc + the official nodejs.org Node.js 26 binary, CA, tzdata; entrypoint `/usr/bin/node`, workdir `/app` |
 | `ghcr.io/rhanka/base/node-poppler` | `26` | runtime | `node` + `poppler-utils` |
+| `ghcr.io/rhanka/base/node-poppler-jobs` | `26` | jobs, tenant variant | `node-poppler` + busybox (`sh`, `flock`, `cp`, `chmod`, `mkdir`, `mktemp`, `find`, `grep`, `sed`, `tail`, ...) for Jobs whose command is a shell script |
 | `ghcr.io/rhanka/base/web` | `mainline` | runtime | nginx mainline on port 8080, pid and temp files under `/tmp`, logs to stdout/stderr |
 | `ghcr.io/rhanka/base/cc` | `glibc` | runtime | glibc, libgcc, libstdc++, libatomic, CA, tzdata (Rust, C, C++ binaries) |
-| `ghcr.io/rhanka/base/toolbox` | `1` | jobs | busybox, s5cmd, `postgresql-18-client`, curl, jq (Jobs, init containers, `kubectl debug`) |
+| `ghcr.io/rhanka/base/toolbox` | `1` | jobs | busybox, s5cmd, `postgresql-18-client`, curl, jq, `kubectl` 1.37 (Jobs, init containers, `kubectl debug`) |
 | `ghcr.io/rhanka/base/node-dev` | `26` | dev | `node` + npm, busybox, bash, git, apk-tools (build stages, CI, dev containers) |
 | `ghcr.io/rhanka/base/geo-gdal` | `26` | runtime, tenant variant (geo) | `node` + `gdal-tools-geo` (`ogr2ogr`, `ogrinfo`, `gdalinfo`, `gdal_translate`, `gdalsrsinfo`) + the Wolfi `gdal` library; no shell |
 | `ghcr.io/rhanka/base/e2e` | `trial` | dev, trial | `node-dev` + the shared libraries and fonts Chromium headless needs; the browser comes from your Playwright version |
 
 Common contract: uid/gid 65532, no setuid/setgid file, read-only root filesystem compatible (write under
 `/tmp`), `/etc/os-release` and the apk database kept so scanners match the Wolfi feed, `linux/amd64` and
-`linux/arm64`. Runtime images contain no shell and no package manager; `toolbox` has busybox only; dev images
+`linux/arm64`. Runtime images contain no shell and no package manager; jobs images (`toolbox`, `node-poppler-jobs`) have busybox only; dev images
 are never long-running services. No image contains a Python interpreter, `libpython` or a `*.py` file
-outside a short allowlist of inert files (gdb helpers; npm's `node-gyp/gyp` in dev images only, so a native
-addon without a prebuilt binary fails to build instead of pulling Python in).
+outside a short allowlist of inert files (gdb helpers; npm's `node-gyp/gyp` in dev images only, no longer
+shipped since npm moved to tar 8 in the workshop package; see "Native addons").
 
 Consume by digest; the tag is for humans:
 
@@ -45,6 +46,31 @@ CMD ["dist/index.js"]
 
 The digest that tenants should use for each image is in [`rollout.json`](rollout.json)
 (`current.<image>.digest`).
+
+### Jobs vs services
+
+Services (Deployments) run on a runtime image: no shell, so no `sh -c` command, no entrypoint script and no
+`exec` probe that calls a shell. Jobs and CronJobs whose command is a shell script run on a jobs image:
+`toolbox` (data and cluster tooling) or `node-poppler-jobs` (the `node-poppler` content plus busybox). When a
+script only chains a few commands, calling `node` directly (`command: ["node", "dist/cli.js", ...]`) keeps the
+Job on a runtime image.
+
+### Native addons
+
+No base image has a compiler, `make` or Python, `node-dev` included (its npm ships without the Python half of
+node-gyp): a `node-gyp` source build stops at "find Python" by design. Every native dependency needs a prebuilt
+binary for Linux glibc and the Node.js 26 ABI (`NODE_MODULE_VERSION` 147), on amd64 and arm64. Known good:
+`isolated-vm` 7.0.2. `isolated-vm` 6.x fails (no Node 26 prebuild). A package without such a prebuild is a
+tenant decision (another package, or a build stage of the tenant's own).
+
+### Healthcheck pattern
+
+`node` has no shell and no curl. In Kubernetes prefer an `httpGet` probe; for an `exec` probe or a Docker
+`HEALTHCHECK`, let `node` do the request:
+
+```dockerfile
+HEALTHCHECK CMD ["node", "-e", "require('http').get('http://127.0.0.1:PORT/healthz',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+```
 
 ## Verify an image from a clean machine
 

@@ -45,7 +45,7 @@ function decide(dir, fx, day) {
   return JSON.parse(fs.readFileSync(outFile, 'utf8'));
 }
 const cur = (since, lock = 'h') => ({ digest: 'sha256:a', lockSha256: lock, since });
-const allCurrent = (since) => ({ node: cur(since), 'node-poppler': cur(since), web: cur(since), cc: cur(since), toolbox: cur(since), 'node-dev': cur(since), 'geo-gdal': cur(since) });
+const allCurrent = (since) => ({ node: cur(since), 'node-poppler': cur(since), web: cur(since), cc: cur(since), toolbox: cur(since), 'node-dev': cur(since), 'geo-gdal': cur(since), 'node-poppler-jobs': cur(since) });
 
 test('rollout: a fix available rolls out, routine lane', () => {
   const dir = tmpState([{ id: '2026-11-01', date: '2026-11-01' }], allCurrent('2026-11-01'));
