@@ -1,0 +1,59 @@
+# toolbox-bash jobs image (tenant variant, design r2 section 5.4): busybox, bash 5, libgcc, curl, jq.
+# For Jobs that run bash scripts and glibc binaries linked against libgcc_s (Rust), such as surch's bench-driver.
+# Shells allowed: busybox and bash only (images.json "shells"), no package manager. No coreutils, procps, gawk,
+# gzip or unzip packages: the busybox applets (awk, sort, timeout, mktemp, sha256sum, gzip/gunzip/zcat, unzip,
+# tar) cover them; HTTP is curl (Wolfi busybox has no wget applet). No s5cmd, psql or kubectl: the bench scripts
+# do not call them, and each adds a Go binary or the libpq stack to scan and roll out (size and advisories); a Job
+# that needs them runs on toolbox.
+contents:
+  keyring:
+    - ./keys/wolfi-signing.rsa.pub
+  repositories:
+    - https://packages.wolfi.dev/os
+  packages:
+    - wolfi-baselayout
+    - ca-certificates-bundle
+    - tzdata
+    - busybox
+    - bash
+    - libgcc
+    - curl
+    - jq
+accounts:
+  groups:
+    - groupname: nonroot
+      gid: 65532
+  users:
+    - username: nonroot
+      uid: 65532
+      gid: 65532
+      homedir: /home/nonroot
+      shell: /bin/bash
+  run-as: "65532"
+
+work-dir: /home/nonroot
+paths:
+  - path: /home/nonroot
+    type: directory
+    uid: 65532
+    gid: 65532
+    permissions: 0o755
+
+cmd: /bin/bash
+
+environment:
+  PATH: /usr/sbin:/sbin:/usr/bin:/bin
+  SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+  HOME: /home/nonroot
+annotations:
+  org.opencontainers.image.source: https://github.com/rhanka/base-images
+  org.opencontainers.image.vendor: rhanka
+  org.opencontainers.image.title: ghcr.io/rhanka/base/toolbox-bash
+
+archs:
+  - x86_64
+  - aarch64
+
+layering:
+  strategy: origin
+  budget: 10

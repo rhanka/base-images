@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -45,7 +46,7 @@ function decide(dir, fx, day) {
   return JSON.parse(fs.readFileSync(outFile, 'utf8'));
 }
 const cur = (since, lock = 'h') => ({ digest: 'sha256:a', lockSha256: lock, since });
-const allCurrent = (since) => ({ node: cur(since), 'node-poppler': cur(since), web: cur(since), cc: cur(since), toolbox: cur(since), 'node-dev': cur(since), 'geo-gdal': cur(since), 'node-poppler-jobs': cur(since) });
+const allCurrent = (since) => ({ node: cur(since), 'node-poppler': cur(since), web: cur(since), cc: cur(since), toolbox: cur(since), 'node-dev': cur(since), 'geo-gdal': cur(since), 'node-poppler-jobs': cur(since), 'toolbox-bash': cur(since) });
 
 test('rollout: a fix available rolls out, routine lane', () => {
   const dir = tmpState([{ id: '2026-11-01', date: '2026-11-01' }], allCurrent('2026-11-01'));
@@ -125,4 +126,31 @@ test('rollout record: an image blocked by its gates keeps its digest, the others
   assert.equal(state.current['node-dev'].digest, 'sha256:a');
   assert.deepEqual(Object.keys(state.rollouts.at(-1).images), ['node']);
   assert.deepEqual(state.rollouts.at(-1).ids, ['CVE-1']);
+});
+
+test('fixture: toolbox-bash unzip smoke zip (one stored and one deflated entry, CRCs match)', () => {
+  // test/fixtures/toolbox-bash/fixture.zip is written by hand (Node zlib, no zip tool); the smoke extracts it with
+  // the busybox unzip applet and checks the same contents.
+  const zip = fs.readFileSync(path.join(ROOT, 'test/fixtures/toolbox-bash/fixture.zip'));
+  const end = zip.length - 22;
+  assert.equal(zip.readUInt32LE(end), 0x06054b50);
+  const count = zip.readUInt16LE(end + 10);
+  let c = zip.readUInt32LE(end + 16);
+  const entries = {};
+  for (let i = 0; i < count; i++) {
+    assert.equal(zip.readUInt32LE(c), 0x02014b50);
+    const method = zip.readUInt16LE(c + 10), crc = zip.readUInt32LE(c + 16), size = zip.readUInt32LE(c + 20);
+    const nameLen = zip.readUInt16LE(c + 28), local = zip.readUInt32LE(c + 42);
+    const name = zip.subarray(c + 46, c + 46 + nameLen).toString();
+    assert.equal(zip.readUInt32LE(local), 0x04034b50);
+    const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+    const raw = zip.subarray(start, start + size);
+    const data = method === 8 ? zlib.inflateRawSync(raw) : raw;
+    assert.equal(zlib.crc32(data), crc);
+    entries[name] = { method, text: data.toString() };
+    c += 46 + nameLen + zip.readUInt16LE(c + 30) + zip.readUInt16LE(c + 32);
+  }
+  assert.deepEqual(entries['hello.txt'], { method: 0, text: 'hello from toolbox-bash\n' });
+  assert.equal(entries['dir/data.txt'].method, 8);
+  assert.equal(entries['dir/data.txt'].text, Array.from({ length: 200 }, (_, i) => `line ${i + 1}\n`).join(''));
 });

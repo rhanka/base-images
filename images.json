@@ -97,6 +97,43 @@
         ]
       ]
     },
+    "toolbox-bash": {
+      "track": "1",
+      "kind": "jobs",
+      "budgetMB": 20,
+      "shells": [
+        "bash"
+      ],
+      "platform": [],
+      "smoke": [
+        [
+          "/bin/bash",
+          "-c",
+          "[ \"${BASH_VERSINFO[0]}\" -ge 5 ] && bash --version | head -1"
+        ],
+        [
+          "/bin/bash",
+          "-c",
+          "echo $EPOCHREALTIME; a=(1 2); echo ${#a[@]}; set -o pipefail; cat <<<x"
+        ],
+        [
+          "/bin/sh",
+          "-c",
+          "[ \"$(printf 'x\\n' | gzip -c | gunzip -c)\" = x ] && printf 'y\\n' | gzip -c | zcat"
+        ],
+        [
+          "--stdin=test/fixtures/toolbox-bash/fixture.zip",
+          "/bin/bash",
+          "-c",
+          "ls -l \"$(command -v unzip)\" && cat > /tmp/t.zip && unzip -q /tmp/t.zip -d /tmp/x && [ \"$(cat /tmp/x/hello.txt)\" = \"hello from toolbox-bash\" ] && [ \"$(wc -l < /tmp/x/dir/data.txt)\" -eq 200 ] && tail -1 /tmp/x/dir/data.txt"
+        ],
+        [
+          "/bin/sh",
+          "-c",
+          "curl --version | head -1 && jq --version && ls /usr/lib/libgcc_s.so.1 && for a in awk sed sort timeout mktemp sha256sum tar; do command -v $a >/dev/null || exit 1; done"
+        ]
+      ]
+    },
     "node-dev": {
       "track": "26",
       "kind": "dev",
