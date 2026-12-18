@@ -45,10 +45,10 @@
     "toolbox": {
       "ref": "ghcr.io/rhanka/base/toolbox",
       "track": "1",
-      "digest": "sha256:513547c7ac89b681363da6859d6ea2eb04878dbe5e73ad19a28c5e8bee5e3a69",
-      "lockSha256": "a1c47c19f5aa86cc2c16e68df2c8fbd447aa242cf940dcbe966a2c981c89465c",
-      "since": "2026-12-14",
-      "rollout": "2026-12-14"
+      "digest": "sha256:7bf59f11720010a2ee9a7447cc822f5b0a6d85b6cd93fd82a7f0ac193026a461",
+      "lockSha256": "ff0c9974227cc3032b1485ffdeb80b57f3d5b52369bd70033902403cf42bf536",
+      "since": "2026-12-18",
+      "rollout": "2026-12-18"
     },
     "web": {
       "ref": "ghcr.io/rhanka/base/web",
@@ -65,6 +65,22 @@
       "lockSha256": "81ff7f26a06a21124d5643e7efd76b3c1678feef854d7f7adf77f35d3c6f0934",
       "since": "2026-12-14",
       "rollout": "2026-12-14"
+    },
+    "node-poppler-jobs": {
+      "ref": "ghcr.io/rhanka/base/node-poppler-jobs",
+      "track": "26",
+      "digest": "sha256:b2d4bc05c51b65dce1c8c43af4154f1f477f0362a7cb243a7bff5fe2b8d9ed8f",
+      "lockSha256": "fcdccce1289375ae6c603392246b84e7c4737618cc698a568db7829d7e36e6fa",
+      "since": "2026-12-18",
+      "rollout": "2026-12-18"
+    },
+    "toolbox-bash": {
+      "ref": "ghcr.io/rhanka/base/toolbox-bash",
+      "track": "1",
+      "digest": "sha256:2ace81963b35d1aa83ead8345077e47822c7ee8d762dbe49ec46a4e47482603d",
+      "lockSha256": "d0a950e66670e0ccf57ef974c310aec412f9ebd1b9b84bc88964c4d396a7d236",
+      "since": "2026-12-18",
+      "rollout": "2026-12-18"
     }
   },
   "rollouts": [
@@ -402,7 +418,44 @@
         }
       },
       "ids": []
+    },
+    {
+      "id": "2026-12-18",
+      "date": "2026-12-18",
+      "reason": "initial, config-change",
+      "lane": "security",
+      "deadline": "2026-12-21T00:00:00.000Z",
+      "images": {
+        "node-poppler-jobs": {
+          "ref": "ghcr.io/rhanka/base/node-poppler-jobs",
+          "track": "26",
+          "from": null,
+          "to": "sha256:b2d4bc05c51b65dce1c8c43af4154f1f477f0362a7cb243a7bff5fe2b8d9ed8f",
+          "reasons": [
+            "initial"
+          ]
+        },
+        "toolbox-bash": {
+          "ref": "ghcr.io/rhanka/base/toolbox-bash",
+          "track": "1",
+          "from": null,
+          "to": "sha256:2ace81963b35d1aa83ead8345077e47822c7ee8d762dbe49ec46a4e47482603d",
+          "reasons": [
+            "initial"
+          ]
+        },
+        "toolbox": {
+          "ref": "ghcr.io/rhanka/base/toolbox",
+          "track": "1",
+          "from": "sha256:513547c7ac89b681363da6859d6ea2eb04878dbe5e73ad19a28c5e8bee5e3a69",
+          "to": "sha256:7bf59f11720010a2ee9a7447cc822f5b0a6d85b6cd93fd82a7f0ac193026a461",
+          "reasons": [
+            "config-change"
+          ]
+        }
+      },
+      "ids": []
     }
   ],
-  "updated": "2026-12-14T23:07:39.423Z"
+  "updated": "2026-12-18T12:20:56.761Z"
 }
