@@ -13,10 +13,10 @@
     "cc": {
       "ref": "ghcr.io/rhanka/base/cc",
       "track": "glibc",
-      "digest": "sha256:f09262d6b8dfaa7b232b47ad2b1e32d87da25dd11eea4a72b7c55141fee66842",
-      "lockSha256": "823b38c90bc3a39060d29a09e32bebcb258c6e1254f0bdbea064f4752a6345ab",
-      "since": "2026-12-14",
-      "rollout": "2026-12-14"
+      "digest": "sha256:8b4d9eb2faa5ecb781ca13e6cfe17eb285345d2a3572b6c91775d6b1b21a1565",
+      "lockSha256": "88c43cade28c6d1ba02c8eb1e654c7bcbe4d5a6556f5863bb88dec410902958f",
+      "since": "2026-12-19",
+      "rollout": "2026-12-19"
     },
     "node-dev": {
       "ref": "ghcr.io/rhanka/base/node-dev",
@@ -53,10 +53,10 @@
     "web": {
       "ref": "ghcr.io/rhanka/base/web",
       "track": "mainline",
-      "digest": "sha256:9b6202a18408c3b8bf8882fb80139f3ba41b6541d3b676fc09b800961144b8fa",
-      "lockSha256": "7b15ab222e15447f7f4792f9fab87edd0c2dd4d664bab564a30cfd49941f6684",
-      "since": "2026-12-14",
-      "rollout": "2026-12-14"
+      "digest": "sha256:e57c04b74900e2d844742ff579429b2d0c1cc05d681d3d2ff1ccaf1c9b41df70",
+      "lockSha256": "c9de7874aee63b6866b2a35731f2d059b896703e73b917e876f703fb8d20c574",
+      "since": "2026-12-19",
+      "rollout": "2026-12-19"
     },
     "geo-gdal": {
       "ref": "ghcr.io/rhanka/base/geo-gdal",
@@ -455,7 +455,40 @@
         }
       },
       "ids": []
+    },
+    {
+      "id": "2026-12-19",
+      "date": "2026-12-19",
+      "reason": "fix-available",
+      "lane": "security",
+      "deadline": "2026-12-22T00:00:00.000Z",
+      "images": {
+        "cc": {
+          "ref": "ghcr.io/rhanka/base/cc",
+          "track": "glibc",
+          "from": "sha256:f09262d6b8dfaa7b232b47ad2b1e32d87da25dd11eea4a72b7c55141fee66842",
+          "to": "sha256:8b4d9eb2faa5ecb781ca13e6cfe17eb285345d2a3572b6c91775d6b1b21a1565",
+          "reasons": [
+            "fix-available"
+          ]
+        },
+        "web": {
+          "ref": "ghcr.io/rhanka/base/web",
+          "track": "mainline",
+          "from": "sha256:9b6202a18408c3b8bf8882fb80139f3ba41b6541d3b676fc09b800961144b8fa",
+          "to": "sha256:e57c04b74900e2d844742ff579429b2d0c1cc05d681d3d2ff1ccaf1c9b41df70",
+          "reasons": [
+            "fix-available"
+          ]
+        }
+      },
+      "ids": [
+        "CVE-2026-136270",
+        "CVE-2026-146838",
+        "GHSA-g874-wh2f-r32g",
+        "GHSA-rhjf-8fv9-8x68"
+      ]
     }
   ],
-  "updated": "2026-12-18T12:20:56.761Z"
+  "updated": "2026-12-19T11:05:16.119Z"
 }
