@@ -185,9 +185,8 @@
       ]
     },
     "e2e": {
-      "track": "trial",
+      "track": "26",
       "kind": "dev",
-      "trial": true,
       "budgetMB": 260,
       "platform": [
         "nodejs-26-official",
