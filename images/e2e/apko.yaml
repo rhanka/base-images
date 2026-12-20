@@ -1,4 +1,4 @@
-# e2e TRIAL image: node-dev:26 + the shared libraries Chromium headless needs + fonts. The browser itself comes from the tenant's Playwright version (npx playwright install chromium). Not published as a supported image while the trial runs.
+# e2e image: node-dev:26 + the shared libraries Chromium headless needs + fonts. The browser itself comes from the tenant's Playwright version (npx playwright install chromium-headless-shell).
 contents:
   keyring:
     - ./keys/wolfi-signing.rsa.pub

@@ -19,7 +19,7 @@ workshop for the few packages Wolfi does not provide the way we need them. Publi
 | `ghcr.io/rhanka/base/toolbox-bash` | `1` | jobs, tenant variant | busybox, bash 5, libgcc, curl, jq, CA, tzdata (no s5cmd, psql or kubectl) for Jobs that run bash scripts and glibc binaries linked against `libgcc_s` (Rust) |
 | `ghcr.io/rhanka/base/node-dev` | `26` | dev | `node` + npm, busybox, bash, git, apk-tools (build stages, CI, dev containers) |
 | `ghcr.io/rhanka/base/geo-gdal` | `26` | runtime, tenant variant (geo) | `node` + `gdal-tools-geo` (`ogr2ogr`, `ogrinfo`, `gdalinfo`, `gdal_translate`, `gdalsrsinfo`) + the Wolfi `gdal` library; no shell |
-| `ghcr.io/rhanka/base/e2e` | `trial` | dev, trial | `node-dev` + the shared libraries and fonts Chromium headless needs; the browser comes from your Playwright version |
+| `ghcr.io/rhanka/base/e2e` | `26` | dev | `node-dev` + the shared libraries and fonts Chromium headless needs; the browser comes from your Playwright version |
 
 Common contract: uid/gid 65532, no setuid/setgid file, read-only root filesystem compatible (write under
 `/tmp`), `/etc/os-release` and the apk database kept so scanners match the Wolfi feed, `linux/amd64` and
@@ -193,8 +193,9 @@ Dependabot preset for third-party images (P3), cluster admission (P2), the other
 (`geo-gdal` is published, P3), an automated
 Node.js bump PR (the daily job reports new releases).
 
-`e2e` is a trial: Playwright's own Chromium headless shell renders a page on it (`test/e2e-trial`, run by
-the build workflow on amd64 and arm64). Firefox and WebKit are not covered; there are no CJK fonts.
+`e2e` is supported: Playwright's own Chromium headless shell renders a page on it (`test/e2e-trial`, run by
+the build workflow on amd64 and arm64). Chromium headless shell only; Firefox and WebKit are not covered, and
+there are no CJK fonts.
 
 ## License
 

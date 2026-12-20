@@ -46,7 +46,7 @@ function decide(dir, fx, day) {
   return JSON.parse(fs.readFileSync(outFile, 'utf8'));
 }
 const cur = (since, lock = 'h') => ({ digest: 'sha256:a', lockSha256: lock, since });
-const allCurrent = (since) => ({ node: cur(since), 'node-poppler': cur(since), web: cur(since), cc: cur(since), toolbox: cur(since), 'node-dev': cur(since), 'geo-gdal': cur(since), 'node-poppler-jobs': cur(since), 'toolbox-bash': cur(since) });
+const allCurrent = (since) => ({ node: cur(since), 'node-poppler': cur(since), web: cur(since), cc: cur(since), toolbox: cur(since), 'node-dev': cur(since), 'geo-gdal': cur(since), 'node-poppler-jobs': cur(since), 'toolbox-bash': cur(since), e2e: cur(since) });
 
 test('rollout: a fix available rolls out, routine lane', () => {
   const dir = tmpState([{ id: '2026-11-01', date: '2026-11-01' }], allCurrent('2026-11-01'));
@@ -72,12 +72,28 @@ test('rollout: lock changes without fix wait for the monthly floor', () => {
   assert.deepEqual(d.images.web.reasons, ['monthly-floor']);
 });
 
-test('rollout: new images roll out first time, trial images never', () => {
+test('rollout: new images roll out first time (including e2e), trial images never', () => {
   const dir = tmpState([]);
   const d = decide(dir, fixes({ node: {}, e2e: {} }), '2026-11-07');
   assert.equal(d.rollout, true);
   assert.ok(d.images.node.reasons.includes('initial'));
-  assert.equal(d.images.e2e, undefined);
+  assert.ok(d.images.e2e.reasons.includes('initial'));
+
+  // Synthetic trial image in an isolated catalog copy to keep verifying the generic spec.trial skip.
+  const synth = tmpState([]);
+  fs.mkdirSync(path.join(synth, 'scripts'));
+  fs.copyFileSync(path.join(ROOT, 'scripts/rollout.mjs'), path.join(synth, 'scripts/rollout.mjs'));
+  fs.copyFileSync(path.join(ROOT, 'scripts/lib.mjs'), path.join(synth, 'scripts/lib.mjs'));
+  const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'images.json'), 'utf8'));
+  cat.images['synthetic-trial'] = { track: 'trial', kind: 'dev', trial: true, budgetMB: 100, platform: [], smoke: [] };
+  fs.writeFileSync(path.join(synth, 'images.json'), JSON.stringify(cat));
+  fs.writeFileSync(path.join(synth, 'fixes.json'), JSON.stringify(fixes({ node: {}, 'synthetic-trial': {} })));
+  const outFile = path.join(synth, 'decision.json');
+  execFileSync('node', [path.join(synth, 'scripts/rollout.mjs'), 'decide', '--state', path.join(synth, 'rollout.json'), '--fixes', path.join(synth, 'fixes.json'), '--today', '2026-11-07', '--out', outFile], { encoding: 'utf8', env: { ...process.env, GITHUB_OUTPUT: '' } });
+  const sd = JSON.parse(fs.readFileSync(outFile, 'utf8'));
+  assert.equal(sd.rollout, true);
+  assert.ok(sd.images.node.reasons.includes('initial'));
+  assert.equal(sd.images['synthetic-trial'], undefined);
 });
 
 test('dispatcher dry-run plans one PR with every stale reference', () => {
