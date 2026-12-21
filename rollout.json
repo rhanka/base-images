@@ -7,7 +7,7 @@
     "maxRolloutsPerDay": 1,
     "floorDays": 28,
     "prodGo": "owner GO for each rollout that is green in preprod",
-    "dispatcher": "dry-run (P1); opening PRs is enabled in P3"
+    "dispatcher": "P3 enabled: dispatch.yml dry-run, dispatch-apply.yml opens PRs"
   },
   "current": {
     "cc": {

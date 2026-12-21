@@ -1,21 +1,33 @@
-# Rollout dispatcher, reusable by tenant repositories (P1: DRY-RUN ONLY; opening PRs is P3).
+# Rollout dispatcher, reusable by tenant repositories (DRY-RUN ONLY; always prints the PR, opens none).
+#
+# Use this workflow when you want a read-only dry-run (P1-compatible, contents: read only).
+# To rewrite digests and open/update a pull request, call dispatch-apply.yml instead.
 #
 # In a tenant repository:
 #   on: {schedule: [{cron: "41 6 * * *"}], workflow_dispatch: {}}
+#   permissions:
+#     contents: read
 #   jobs:
 #     base-images:
-#       uses: rhanka/base-images/.github/workflows/dispatch.yml@main
+#       uses: rhanka/base-images/.github/workflows/dispatch.yml@main  # or pin a commit SHA
 #
 # It reads the public rollout.json of rhanka/base-images, finds every ghcr.io/rhanka/base/*@sha256:
 # reference in the tenant checkout, and prints the one pull request it would open. The tenant's own
 # GITHUB_TOKEN is the only credential; the base repository never lists tenant repositories.
+#
+# Self-test in rhanka/base-images stays dry-run only.
+#
+# Note on apply mode (dispatch-apply.yml): the rollout branch base-images/rollout-<id> is
+# dispatcher-owned and updated with --force-with-lease (human commits on it are overwritten).
+# actions: write is only needed in dispatch-apply.yml when ci-workflow is set (YAML permissions
+# cannot be conditional), and that tenant CI workflow must declare workflow_dispatch:.
 name: dispatch
 
 on:
   workflow_call:
     inputs:
       dry-run:
-        description: "P1: always true (the input is ignored until P3)"
+        description: "Compatibility input (ignored; dispatch.yml is always dry-run. Use dispatch-apply.yml to open PRs)."
         type: boolean
         default: true
   workflow_dispatch:
@@ -26,6 +38,8 @@ permissions:
 jobs:
   dispatch:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
