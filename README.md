@@ -179,23 +179,36 @@ Owner rule: « Supervision faille daily. En fonction des failles. Max 1/j min 1/
   published digest has a High/Critical with a fix, else `routine`. An image that fails a build gate is not
   published and keeps its current digest; the images that passed are still recorded (the run stays red).
   Production: each rollout that is green in preprod gets its own owner GO.
-- **Dispatcher** (`.github/workflows/dispatch.yml`, reusable, **P3 done**). A tenant repository calls it
-  on a schedule with its own `GITHUB_TOKEN`; this repository never lists tenant repositories. It reads
-  `rollout.json`, finds every `ghcr.io/rhanka/base/<image>[:tag]@sha256:<digest>` reference in the tenant
-  checkout (Dockerfiles, Kubernetes manifests, compose files, workflows), and plans one pull request per
-  repository per rollout with the fixed advisory ids. Any reference to an image absent from
-  `rollout.current` is reported loudly on stderr and in the plan JSON (`unknown`), never silently skipped.
-  - `dry-run` defaults to `true` (prints the PR without changing files); the self-test inside
-    `rhanka/base-images` always stays dry-run.
-  - With `dry-run: false`, `scripts/dispatch.mjs --apply` rewrites stale digests in place (keeping tags
-    untouched), writes a JSON plan, commits on `base-images/rollout-<id>`, pushes with the tenant's
-    `GITHUB_TOKEN`, and opens one PR (or updates the branch and existing open PR if one already exists).
+- **Dispatcher** (`.github/workflows/dispatch.yml` and `.github/workflows/dispatch-apply.yml`, reusable, **P3 enabled**).
+  A tenant repository calls it on a schedule with its own `GITHUB_TOKEN`; this repository never lists tenant
+  repositories. It reads `rollout.json`, finds every `ghcr.io/rhanka/base/<image>[:tag]@sha256:<digest>`
+  reference in the tenant checkout (Dockerfiles, Kubernetes manifests, compose files, workflows), and plans
+  one pull request per repository per rollout with the fixed advisory ids. Any reference to an image absent
+  from `rollout.current` is reported loudly on stderr and in the plan JSON (`unknown`), never silently skipped.
+  - **Two reusable workflows** (GitHub validates a called workflow's job permissions against the caller's
+    ceiling before any job runs, ignoring `if:`):
+    - `.github/workflows/dispatch.yml` — **dry-run only**, `permissions: contents: read`. Keeps P1 callers
+      working unchanged (accepts the `dry-run` input for compatibility, ignores it, and always runs in
+      dry-run mode). The self-test inside `rhanka/base-images` stays dry-run only.
+    - `.github/workflows/dispatch-apply.yml` — **apply mode**, runs `scripts/dispatch.mjs --apply` to
+      rewrite stale digests in place (keeping tags untouched), writes a JSON plan, commits on
+      `base-images/rollout-<id>`, pushes with the tenant's `GITHUB_TOKEN`, and opens one PR (or updates the
+      branch and existing open PR if one already exists). Accepts optional `ci-workflow`.
+  - **Branch ownership (`--force-with-lease`):** the rollout branch `base-images/rollout-<id>` is
+    dispatcher-owned and is updated with `--force-with-lease`. Any human commits pushed to that branch will
+    be overwritten on the next rollout run.
   - **Why `ci-workflow` exists (`GITHUB_TOKEN` caveat):** pull requests opened or pushed with
     `GITHUB_TOKEN` do not trigger `pull_request` (or `push`) workflows in GitHub Actions. Set
     `ci-workflow` (e.g. `ci.yml`) to have the dispatcher trigger it with
-    `gh workflow run <ci-workflow> --ref <branch>`; that tenant workflow must declare `workflow_dispatch:`.
-  - **Permissions required in the tenant workflow:** `contents: write` (push branch),
-    `pull-requests: write` (open/update PR), and `actions: write` (dispatch `ci-workflow`).
+    `gh workflow run <ci-workflow> --ref <branch>`; that tenant CI workflow must declare `workflow_dispatch:`.
+  - **Permissions required in the tenant workflow (apply mode):** `contents: write` (push branch),
+    `pull-requests: write` (open/update PR), and `actions: write` (only needed when `ci-workflow` is set;
+    YAML `permissions` cannot be conditional). Dry-run callers using `dispatch.yml` only need
+    `contents: read`.
+  - **Trust model (`@main` vs pinned SHA):** tenants call `@main` so they receive dispatcher updates from
+    this repository automatically, which trusts `rhanka/base-images` `main`. Tenants that want immutable
+    workflow definitions may pin the `uses:` reference to a full commit SHA instead (note: the workflow
+    itself still reads `rollout.json` and `scripts/dispatch.mjs` from `main`).
 
   ```yaml
   name: base-images
@@ -207,21 +220,21 @@ Owner rule: « Supervision faille daily. En fonction des failles. Max 1/j min 1/
   permissions:
     contents: write
     pull-requests: write
-    actions: write
+    actions: write # only needed when ci-workflow is set
 
   jobs:
     dispatch:
-      uses: rhanka/base-images/.github/workflows/dispatch.yml@main
+      uses: rhanka/base-images/.github/workflows/dispatch-apply.yml@main # or pin a commit SHA
       with:
-        dry-run: false
         ci-workflow: ci.yml
   ```
 
-## Status (phase P1, dispatcher P3 done)
+## Status (phase P1; dispatcher P3 opens PRs)
 
 In place: the images above, the melange workshop and its mirror, the build gates, cosign signatures, SBOM
 and provenance attestations, the daily supervision with the fix-available gate and the rollout policy, the
-dispatcher opening and updating tenant PRs (P3), the copy of locked Wolfi apks. Later phases: the
+dispatcher (`dispatch.yml` dry-run; `dispatch-apply.yml` opens and updates tenant PRs, P3), the copy of
+locked Wolfi apks. Later phases: the
 Dependabot preset for third-party images (P3), cluster admission (P2), the other tenant variants
 (`geo-gdal` is published, P3), an automated
 Node.js bump PR (the daily job reports new releases).

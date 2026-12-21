@@ -300,3 +300,24 @@ test('dispatcher --apply writes JSON plan to stdout when --out is omitted', (t) 
   assert.equal(r.status, 0, r.stderr);
   assert.equal(JSON.parse(r.stdout).changed, false);
 });
+
+test('reusable workflows split read-only dry-run from write-permission apply', () => {
+  const dryYml = fs.readFileSync(path.join(ROOT, '.github/workflows/dispatch.yml'), 'utf8');
+  const applyYml = fs.readFileSync(path.join(ROOT, '.github/workflows/dispatch-apply.yml'), 'utf8');
+
+  // Dry-run workflow must stay strictly contents: read so P1 callers are never rejected.
+  assert.match(dryYml, /\bdry-run:\s*\n/);
+  assert.match(dryYml, /contents:\s*read/);
+  assert.doesNotMatch(dryYml, /^\s*(contents|pull-requests|actions):\s*write\b/m);
+  assert.match(dryYml, /--dry-run\b/);
+  assert.doesNotMatch(dryYml, /--apply\b/);
+
+  // Apply workflow carries write permissions, optional ci-workflow, and guards rhanka/base-images.
+  assert.match(applyYml, /\bci-workflow:\s*\n/);
+  assert.match(applyYml, /^\s*contents:\s*write\b/m);
+  assert.match(applyYml, /^\s*pull-requests:\s*write\b/m);
+  assert.match(applyYml, /^\s*actions:\s*write\b/m);
+  assert.match(applyYml, /github\.repository\s*!=\s*'rhanka\/base-images'/);
+  assert.match(applyYml, /--apply\b/);
+  assert.match(applyYml, /--force-with-lease=/);
+});

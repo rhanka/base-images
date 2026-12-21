@@ -1,47 +1,42 @@
-# Rollout dispatcher, reusable by tenant repositories (P3: dry-run by default; dry-run: false opens or updates a PR).
+# Rollout dispatcher, reusable by tenant repositories (DRY-RUN ONLY; always prints the PR, opens none).
+#
+# Use this workflow when you want a read-only dry-run (P1-compatible, contents: read only).
+# To rewrite digests and open/update a pull request, call dispatch-apply.yml instead.
 #
 # In a tenant repository:
 #   on: {schedule: [{cron: "41 6 * * *"}], workflow_dispatch: {}}
 #   permissions:
-#     contents: write
-#     pull-requests: write
-#     actions: write
+#     contents: read
 #   jobs:
 #     base-images:
-#       uses: rhanka/base-images/.github/workflows/dispatch.yml@main
-#       with:
-#         dry-run: false
-#         ci-workflow: ci.yml
+#       uses: rhanka/base-images/.github/workflows/dispatch.yml@main  # or pin a commit SHA
 #
 # It reads the public rollout.json of rhanka/base-images, finds every ghcr.io/rhanka/base/*@sha256:
-# reference in the tenant checkout, and either prints (--dry-run) or opens/updates (--apply) the one
-# pull request per repository per rollout. The tenant's own GITHUB_TOKEN is the only credential; the
-# base repository never lists tenant repositories.
+# reference in the tenant checkout, and prints the one pull request it would open. The tenant's own
+# GITHUB_TOKEN is the only credential; the base repository never lists tenant repositories.
 #
-# Because pull requests opened by GITHUB_TOKEN do not trigger pull_request workflows, pass ci-workflow
-# to dispatch the tenant's CI workflow on the PR branch (requires workflow_dispatch on that workflow and
-# actions: write in permissions).
+# Self-test in rhanka/base-images stays dry-run only.
+#
+# Note on apply mode (dispatch-apply.yml): the rollout branch base-images/rollout-<id> is
+# dispatcher-owned and updated with --force-with-lease (human commits on it are overwritten).
+# actions: write is only needed in dispatch-apply.yml when ci-workflow is set (YAML permissions
+# cannot be conditional), and that tenant CI workflow must declare workflow_dispatch:.
 name: dispatch
 
 on:
   workflow_call:
     inputs:
       dry-run:
-        description: "When true (default), only print the PR that would be opened; when false, rewrite digests and open or update the PR."
+        description: "Compatibility input (ignored; dispatch.yml is always dry-run. Use dispatch-apply.yml to open PRs)."
         type: boolean
         default: true
-      ci-workflow:
-        description: "Optional tenant workflow file or name (e.g. ci.yml) to dispatch on the PR branch after opening or updating it."
-        type: string
-        default: ""
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  dry-run:
-    if: ${{ github.event_name != 'workflow_call' || inputs.dry-run || github.repository == 'rhanka/base-images' }}
+  dispatch:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -60,102 +55,3 @@ jobs:
           # self-test when run inside the base repository itself
           [ "$GITHUB_REPOSITORY" = "rhanka/base-images" ] && root=base-images/test/fixtures/tenant
           node base-images/scripts/dispatch.mjs --root "$root" --rollout base-images/rollout.json --dry-run
-
-  apply:
-    if: ${{ github.event_name == 'workflow_call' && !inputs.dry-run && github.repository != 'rhanka/base-images' }}
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      pull-requests: write
-      actions: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      CI_WORKFLOW: ${{ inputs.ci-workflow }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: tenant
-          token: ${{ github.token }}
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: rhanka/base-images
-          ref: main
-          path: base-images
-      - name: Apply digest bumps
-        id: plan
-        run: |
-          set -euo pipefail
-          node base-images/scripts/dispatch.mjs --root tenant --rollout base-images/rollout.json --apply --out plan.json
-          changed=$(jq -r '.changed' plan.json)
-          echo "changed=$changed" >> "$GITHUB_OUTPUT"
-          if [ "$(jq '.unknown | length' plan.json)" -gt 0 ]; then
-            names=$(jq -r '[.unknown[].image] | unique | join(", ")' plan.json)
-            echo "::warning::Unknown base image(s) not in rollout.current: $names"
-          fi
-      - name: Commit, push and open or update PR
-        if: steps.plan.outputs.changed == 'true'
-        run: |
-          set -euo pipefail
-          branch=$(jq -r '.branch' plan.json)
-          title=$(jq -r '.title' plan.json)
-          jq -r '.body' plan.json > pr-body.md
-          labels=$(jq -r '.labels | join(",")' plan.json)
-
-          git -C tenant config user.name "github-actions[bot]"
-          git -C tenant config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C tenant checkout -B "$branch"
-
-          while IFS= read -r -d '' f; do
-            git -C tenant add -- "$f"
-          done < <(jq -j '.files[] | ., "\u0000"' plan.json)
-
-          if git -C tenant diff --cached --quiet; then
-            echo "No staged changes after apply; nothing to push."
-            exit 0
-          fi
-
-          git -C tenant commit -m "$title"
-
-          remote_sha=$(git -C tenant ls-remote --heads origin "refs/heads/$branch" | awk '{print $1}')
-          cd tenant
-          existing=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
-          if [ -n "$remote_sha" ]; then
-            git fetch --depth=1 origin "$branch"
-            same=true
-            while IFS= read -r -d '' f; do
-              if ! git diff --quiet FETCH_HEAD HEAD -- "$f"; then
-                same=false
-                break
-              fi
-            done < <(jq -j '.files[] | ., "\u0000"' ../plan.json)
-            if [ "$same" = "true" ] && [ -n "$existing" ]; then
-              echo "PR #$existing on $branch already matches this rollout; nothing to update."
-              exit 0
-            fi
-            git push --force-with-lease="refs/heads/$branch:$remote_sha" origin "HEAD:refs/heads/$branch"
-          else
-            git push origin "HEAD:refs/heads/$branch"
-          fi
-
-          if [ -n "$existing" ]; then
-            echo "Updating existing PR #$existing for branch $branch"
-            gh pr edit "$existing" --title "$title" --body-file ../pr-body.md
-          else
-            base=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name 2>/dev/null || true)
-            base=${base:-${GITHUB_REF_NAME:-main}}
-            if ! gh pr create --base "$base" --head "$branch" --title "$title" --body-file ../pr-body.md --label "$labels"; then
-              # Fall back without labels when the tenant repository has not created them yet.
-              existing=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
-              if [ -n "$existing" ]; then
-                echo "PR #$existing was created despite label error"
-              else
-                echo "::warning::gh pr create with labels ($labels) failed; retrying without labels"
-                gh pr create --base "$base" --head "$branch" --title "$title" --body-file ../pr-body.md
-              fi
-            fi
-          fi
-
-          if [ -n "$CI_WORKFLOW" ]; then
-            echo "Dispatching CI workflow $CI_WORKFLOW on $branch"
-            gh workflow run "$CI_WORKFLOW" --ref "$branch"
-          fi

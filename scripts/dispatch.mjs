@@ -2,7 +2,8 @@
 // Rollout dispatcher: finds stale ghcr.io/rhanka/base/<image>[:tag]@sha256:<digest> references in one
 // tenant repository checkout and either prints (--dry-run) or applies (--apply) the digest bumps.
 //
-// Run by a tenant repository (reusable workflow .github/workflows/dispatch.yml) on its own checkout, with
+// Run by a tenant repository (reusable workflows .github/workflows/dispatch.yml for dry-run and
+// .github/workflows/dispatch-apply.yml for apply) on its own checkout, with
 // its own GITHUB_TOKEN: the base repository never lists or names tenant repositories.
 //
 //   node scripts/dispatch.mjs --root <tenant checkout> --rollout <rollout.json path or URL> --dry-run [--out <plan.json>]
