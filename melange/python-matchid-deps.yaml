@@ -1,8 +1,9 @@
 # Immutable PyPI dependency payload for existing matchID dataprep-backend code. Wolfi has Python 3.11
-# but does not package this complete application set. The workshop resolves unpinned requirements from
-# https://pypi.org/simple at package build time, records pip freeze in the package, then removes pip and
-# activation scripts so runtime images carry site-packages only. enum34 and typing are deliberately absent
-# because matchID's migration removes them.
+# but does not package this complete application set. The reviewed x86_64 resolution is recorded in the
+# adjacent hash-locked requirements file and installed with --require-hashes. It is copied into a venv,
+# then pip and activation scripts are removed so runtime images carry site-packages only. enum34 and typing
+# are deliberately absent because matchID's migration removes them. AWS and Swift clients are deferred to
+# their separately hashed PR-B layer.
 package:
   name: python-matchid-deps
   version: 1.0.0
@@ -10,7 +11,7 @@ package:
   description: "Resolved Python 3.11 site-packages for existing matchID dataprep-backend"
   url: https://pypi.org/
   copyright:
-    - license: MIT
+    - license: Apache-2.0 AND BSD-3-Clause
   target-architecture:
     - x86_64
     - aarch64
@@ -37,14 +38,14 @@ environment:
 pipeline:
   - runs: |
       python3 -m venv /tmp/matchid-venv
-      # smart-open 4.2.0 has a legacy python_requires expression; build it with the last
-      # compatible setuptools, without changing the pinned application requirement.
-      /tmp/matchid-venv/bin/pip install --no-cache-dir --index-url https://pypi.org/simple setuptools==65.7.0 wheel
-      /tmp/matchid-venv/bin/pip install --no-cache-dir --no-build-isolation --index-url https://pypi.org/simple \
-        blake3 boto3 elasticsearch==7.17.7 Flask flask-login flask_restx geopy fuzzywuzzy[speedup] \
-        jellyfish networkx nltk pandas==1.5.3 numpy==1.26.4 psycopg2-binary pyyaml rauth redisearch \
-        'scikit-learn[alldeps]' simplejson smart-open==4.2.0 sqlalchemy tslib Werkzeug==3.0.3 'rsa>=4.7' \
-        'zipp>=3.19.1' pyarrow==14.0.1 pytest
+      # smart-open 4.2.0 needs the pinned setuptools 65.7.0 when built without isolation. The lock includes
+      # the fully resolved dependencies of 'fuzzywuzzy[speedup]' and scikit-learn's requested extras.
+      awk '/^(packaging|setuptools|wheel)==/ { keep = 1 } /^[^ ]/ && !/^(packaging|setuptools|wheel)==/ { keep = 0 } keep { print }' \
+        python-matchid-deps.requirements.txt > /tmp/matchid-bootstrap.requirements.txt
+      /tmp/matchid-venv/bin/pip install --no-cache-dir --no-deps --require-hashes \
+        --index-url https://pypi.org/simple -r /tmp/matchid-bootstrap.requirements.txt
+      /tmp/matchid-venv/bin/pip install --no-cache-dir --no-build-isolation --require-hashes \
+        --index-url https://pypi.org/simple -r python-matchid-deps.requirements.txt
       mkdir -p "${{targets.destdir}}/opt" "${{targets.destdir}}/usr/share/doc/python-matchid-deps"
       cp -a /tmp/matchid-venv "${{targets.destdir}}/opt/matchid-venv"
       # Console scripts are generated while the venv is under /tmp; rewrite their shebangs for the
@@ -60,6 +61,8 @@ pipeline:
         "${{targets.destdir}}/opt/matchid-venv"/lib/python3.11/site-packages/setuptools-* \
         "${{targets.destdir}}/opt/matchid-venv"/bin/pip* \
         "${{targets.destdir}}/opt/matchid-venv"/bin/activate*
+      rm -f "${{targets.destdir}}/opt/matchid-venv/bin/Activate.ps1"
+      rm -rf "${{targets.destdir}}/opt/matchid-venv/bin/__pycache__"
       # Dependency test suites are not part of the application runtime contract.
       find "${{targets.destdir}}/opt/matchid-venv/lib/python3.11/site-packages" -type d \( -name test -o -name tests \) -prune -exec rm -rf {} +
       test ! -e "${{targets.destdir}}/opt/matchid-venv/bin/pip"
