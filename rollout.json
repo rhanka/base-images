@@ -21,34 +21,34 @@
     "node-dev": {
       "ref": "ghcr.io/rhanka/base/node-dev",
       "track": "26",
-      "digest": "sha256:11975b72663ddc26496810c2619c41b4cdd398ec5bade50847f222264242f2dd",
-      "lockSha256": "79a106179ceea4060e0cadb424a2f941d33e88754aa6aede1cc5c1a6a2da0249",
-      "since": "2026-12-14",
-      "rollout": "2026-12-14"
+      "digest": "sha256:fec922260433efeec04cf72abf0674b84387b2ff5b64431ff8516b16a82de5a1",
+      "lockSha256": "b96c9de7f07c38eda23bdcc0ed403f642f9f4414b585acbc05bf51a28c93f189",
+      "since": "2026-12-23",
+      "rollout": "2026-12-23"
     },
     "node-poppler": {
       "ref": "ghcr.io/rhanka/base/node-poppler",
       "track": "26",
-      "digest": "sha256:507eae4aee395b3856065e3a1ace9f0e60833713b44a3b472a33cc5f453b7630",
-      "lockSha256": "86032cd0a3814d4e4d945849a5121acce98f4b9ce4d96cd3201cd3ccd426cac6",
-      "since": "2026-12-14",
-      "rollout": "2026-12-14"
+      "digest": "sha256:9678b42d5d0ab68e185d309769a46191aa165c855a61e971244fe88a4fdf7031",
+      "lockSha256": "5e466f8b494cfae40b972f20c5b0caa7bb79b72d4a737d2de77de7b0e93bad70",
+      "since": "2026-12-23",
+      "rollout": "2026-12-23"
     },
     "node": {
       "ref": "ghcr.io/rhanka/base/node",
       "track": "26",
-      "digest": "sha256:5b1f222ce36091f57c82023e7c0b45ecdd24f28c72d40879e4f61c2f169ef5f5",
-      "lockSha256": "67f59124de6fad88f4691551529fffe8bc4cd9eaa3421412216dcd3cff8a24be",
-      "since": "2026-12-14",
-      "rollout": "2026-12-14"
+      "digest": "sha256:894b11094eadafd42e278e2d734458fe403c3a871771a2c45493a75ba36b598b",
+      "lockSha256": "074f2b5e62d24bc7e485a1f435eb8ea1f379dd6511b565b1bef92f7d7e5f4af3",
+      "since": "2026-12-23",
+      "rollout": "2026-12-23"
     },
     "toolbox": {
       "ref": "ghcr.io/rhanka/base/toolbox",
       "track": "1",
-      "digest": "sha256:7bf59f11720010a2ee9a7447cc822f5b0a6d85b6cd93fd82a7f0ac193026a461",
-      "lockSha256": "ff0c9974227cc3032b1485ffdeb80b57f3d5b52369bd70033902403cf42bf536",
-      "since": "2026-12-18",
-      "rollout": "2026-12-18"
+      "digest": "sha256:75b10fc146b720df4a664f4a5fe5b7867ddb86701e159d409569fe5051fd6d0d",
+      "lockSha256": "1743a7347dd435dd8c4aa73631b3efda092feaca699e642a9b994c5c35408143",
+      "since": "2026-12-23",
+      "rollout": "2026-12-23"
     },
     "web": {
       "ref": "ghcr.io/rhanka/base/web",
@@ -61,34 +61,34 @@
     "geo-gdal": {
       "ref": "ghcr.io/rhanka/base/geo-gdal",
       "track": "26",
-      "digest": "sha256:070fe8e536390b735d3dd13429e65a0d0ca8bb0bb2bc0b6f3b3ceab47b52d4eb",
-      "lockSha256": "81ff7f26a06a21124d5643e7efd76b3c1678feef854d7f7adf77f35d3c6f0934",
-      "since": "2026-12-14",
-      "rollout": "2026-12-14"
+      "digest": "sha256:0e6d1e29f49551d26309765bde7e61ca2eaec5ed7ed814d0a3d2795a211187fc",
+      "lockSha256": "e4eefa995afe8590ebddbaded019f5ffe73dd5de74c6ade1bbfc3c70185312fb",
+      "since": "2026-12-23",
+      "rollout": "2026-12-23"
     },
     "node-poppler-jobs": {
       "ref": "ghcr.io/rhanka/base/node-poppler-jobs",
       "track": "26",
-      "digest": "sha256:b2d4bc05c51b65dce1c8c43af4154f1f477f0362a7cb243a7bff5fe2b8d9ed8f",
-      "lockSha256": "fcdccce1289375ae6c603392246b84e7c4737618cc698a568db7829d7e36e6fa",
-      "since": "2026-12-18",
-      "rollout": "2026-12-18"
+      "digest": "sha256:8e76a343a6d511ae476746aec90bdf0dcddde272ac51494078f04a611a77bca7",
+      "lockSha256": "ba58e25b7ce20a9c27cfa244589fb143070053b824a3e87deda476b64da121e0",
+      "since": "2026-12-23",
+      "rollout": "2026-12-23"
     },
     "toolbox-bash": {
       "ref": "ghcr.io/rhanka/base/toolbox-bash",
       "track": "1",
-      "digest": "sha256:2ace81963b35d1aa83ead8345077e47822c7ee8d762dbe49ec46a4e47482603d",
-      "lockSha256": "d0a950e66670e0ccf57ef974c310aec412f9ebd1b9b84bc88964c4d396a7d236",
-      "since": "2026-12-18",
-      "rollout": "2026-12-18"
+      "digest": "sha256:f8b7f91bd1e6a33e288759a3613db022d0286959c262f71633741e78a60c89e1",
+      "lockSha256": "75796f5f2c2f0d6853b3e200db48cd91ff8bf7e37e5c1b0fbdf2f5bab96e1bca",
+      "since": "2026-12-23",
+      "rollout": "2026-12-23"
     },
     "e2e": {
       "ref": "ghcr.io/rhanka/base/e2e",
       "track": "26",
-      "digest": "sha256:027b13e3a6ec676420f9e9a5d2b327b95aec50936e6fd13f23530315363f4383",
-      "lockSha256": "6c9096872b969e7005f29359f77956f726a423ba127707f6894ac87d773022bd",
-      "since": "2026-12-21",
-      "rollout": "2026-12-21"
+      "digest": "sha256:6eba84cfd2a3cb892fa2cc550149ec22d8b02f75dc3b0bb9f0a3a7548a481dbe",
+      "lockSha256": "263c656422633d1fa4d5475c24841b0932917448f299a1c8c80e52416fac55e1",
+      "since": "2026-12-23",
+      "rollout": "2026-12-23"
     }
   },
   "rollouts": [
@@ -515,7 +515,94 @@
         }
       },
       "ids": []
+    },
+    {
+      "id": "2026-12-23",
+      "date": "2026-12-23",
+      "reason": "fix-available",
+      "lane": "security",
+      "deadline": "2026-12-26T00:00:00.000Z",
+      "images": {
+        "e2e": {
+          "ref": "ghcr.io/rhanka/base/e2e",
+          "track": "26",
+          "from": "sha256:027b13e3a6ec676420f9e9a5d2b327b95aec50936e6fd13f23530315363f4383",
+          "to": "sha256:6eba84cfd2a3cb892fa2cc550149ec22d8b02f75dc3b0bb9f0a3a7548a481dbe",
+          "reasons": [
+            "fix-available"
+          ]
+        },
+        "geo-gdal": {
+          "ref": "ghcr.io/rhanka/base/geo-gdal",
+          "track": "26",
+          "from": "sha256:070fe8e536390b735d3dd13429e65a0d0ca8bb0bb2bc0b6f3b3ceab47b52d4eb",
+          "to": "sha256:0e6d1e29f49551d26309765bde7e61ca2eaec5ed7ed814d0a3d2795a211187fc",
+          "reasons": [
+            "fix-available"
+          ]
+        },
+        "node-dev": {
+          "ref": "ghcr.io/rhanka/base/node-dev",
+          "track": "26",
+          "from": "sha256:11975b72663ddc26496810c2619c41b4cdd398ec5bade50847f222264242f2dd",
+          "to": "sha256:fec922260433efeec04cf72abf0674b84387b2ff5b64431ff8516b16a82de5a1",
+          "reasons": [
+            "fix-available"
+          ]
+        },
+        "node-poppler-jobs": {
+          "ref": "ghcr.io/rhanka/base/node-poppler-jobs",
+          "track": "26",
+          "from": "sha256:b2d4bc05c51b65dce1c8c43af4154f1f477f0362a7cb243a7bff5fe2b8d9ed8f",
+          "to": "sha256:8e76a343a6d511ae476746aec90bdf0dcddde272ac51494078f04a611a77bca7",
+          "reasons": [
+            "fix-available"
+          ]
+        },
+        "node-poppler": {
+          "ref": "ghcr.io/rhanka/base/node-poppler",
+          "track": "26",
+          "from": "sha256:507eae4aee395b3856065e3a1ace9f0e60833713b44a3b472a33cc5f453b7630",
+          "to": "sha256:9678b42d5d0ab68e185d309769a46191aa165c855a61e971244fe88a4fdf7031",
+          "reasons": [
+            "fix-available"
+          ]
+        },
+        "node": {
+          "ref": "ghcr.io/rhanka/base/node",
+          "track": "26",
+          "from": "sha256:5b1f222ce36091f57c82023e7c0b45ecdd24f28c72d40879e4f61c2f169ef5f5",
+          "to": "sha256:894b11094eadafd42e278e2d734458fe403c3a871771a2c45493a75ba36b598b",
+          "reasons": [
+            "fix-available"
+          ]
+        },
+        "toolbox-bash": {
+          "ref": "ghcr.io/rhanka/base/toolbox-bash",
+          "track": "1",
+          "from": "sha256:2ace81963b35d1aa83ead8345077e47822c7ee8d762dbe49ec46a4e47482603d",
+          "to": "sha256:f8b7f91bd1e6a33e288759a3613db022d0286959c262f71633741e78a60c89e1",
+          "reasons": [
+            "fix-available"
+          ]
+        },
+        "toolbox": {
+          "ref": "ghcr.io/rhanka/base/toolbox",
+          "track": "1",
+          "from": "sha256:7bf59f11720010a2ee9a7447cc822f5b0a6d85b6cd93fd82a7f0ac193026a461",
+          "to": "sha256:75b10fc146b720df4a664f4a5fe5b7867ddb86701e159d409569fe5051fd6d0d",
+          "reasons": [
+            "fix-available"
+          ]
+        }
+      },
+      "ids": [
+        "CVE-2026-145112",
+        "CVE-2026-146837",
+        "GHSA-6x5v-fg4j-mr8r",
+        "GHSA-96c9-9hf6-38qm"
+      ]
     }
   ],
-  "updated": "2026-12-21T02:11:53.750Z"
+  "updated": "2026-12-23T12:44:53.716Z"
 }
