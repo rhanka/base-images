@@ -1,6 +1,6 @@
 # python-matchid:3.11 runtime image for matchID: Wolfi python-3.11 + the published melange workshop
-# package python-matchid-deps (1.0.0-r3, installed under /opt/matchid-venv).
-# Consumed from the immutable apk-python-matchid-deps-1.0.0-r3 GitHub release via build-only apko
+# package python-matchid-deps (1.0.0-r4, installed under /opt/matchid-venv).
+# Consumed from the immutable apk-python-matchid-deps-1.0.0-r4 GitHub release via build-only apko
 # flags (-b/-k) driven by images.json "platform" and scripts/apks.mjs, matching geo-gdal/node.
 # Runtime image: no shell, no package manager.
 contents:
