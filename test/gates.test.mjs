@@ -7,7 +7,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { ROOT } from '../scripts/lib.mjs';
 
-function buildImageTar(dir, { files = {}, symlinks = {}, apkDb = '' }) {
+function buildImageTar(dir, { files = {}, symlinks = {}, apkDb = '', user = '65532:65532' }) {
   const rootfs = path.join(dir, 'rootfs');
   const oci = path.join(dir, 'oci');
   fs.mkdirSync(rootfs, { recursive: true });
@@ -33,7 +33,7 @@ function buildImageTar(dir, { files = {}, symlinks = {}, apkDb = '' }) {
   execFileSync('tar', ['-czf', path.join(oci, 'layer.tar.gz'), '-C', rootfs, '.']);
   fs.writeFileSync(
     path.join(oci, 'config.json'),
-    JSON.stringify({ architecture: 'amd64', config: { User: '65532:65532' } }),
+    JSON.stringify({ architecture: 'amd64', config: { User: user } }),
   );
   fs.writeFileSync(
     path.join(oci, 'manifest.json'),
@@ -65,25 +65,18 @@ const MATCHID_APK_DB = [
   'V:3.11.18-r2',
   'D:so:libpython3.11.so.1.0 py3-pip-wheel py3-setuptools-wheel',
   '',
-  'P:python-matchid-deps',
-  'V:1.0.0-r3',
-  'D:python-3.11',
-  '',
 ].join('\n');
 
+// Slim image payload: python-3.11 / python-3.11-base only, no /opt/matchid-venv.
 const MATCHID_FILES = {
   'usr/bin/python3.11': { content: 'ELF', mode: 0o755 },
   'usr/lib/libpython3.11.so.1.0': { content: 'ELF', mode: 0o755 },
   'usr/lib/python3.11/os.py': { content: '#!/usr/bin/python3.11\n', mode: 0o755 },
-  'opt/matchid-venv/bin/flask': { content: '#!/opt/matchid-venv/bin/python3.11\n', mode: 0o755 },
-  'opt/matchid-venv/lib/python3.11/site-packages/flask/__init__.py': { content: '', mode: 0o644 },
-  'opt/matchid-venv/lib/python3.11/site-packages/flask/__pycache__/__init__.cpython-311.pyc': { content: '', mode: 0o644 },
 };
 
 const MATCHID_SYMLINKS = {
   'usr/bin/python3': 'python3.11',
   'usr/bin/python': 'python3',
-  'opt/matchid-venv/bin/python3.11': '/usr/bin/python3.11',
 };
 
 test('gates: python-matchid passes the python gate with its narrow runtime payload', (t) => {
@@ -95,7 +88,7 @@ test('gates: python-matchid passes the python gate with its narrow runtime paylo
   assert.equal(status, 0, stdout);
   assert.equal(report.ok, true);
   assert.deepEqual(report.failures, []);
-  assert.equal(report.info.amd64.inertPy, 3);
+  assert.equal(report.info.amd64.inertPy, 1);
 });
 
 test('gates: other images (including python-matchid-* lookalikes) still fail the python gate', (t) => {
@@ -111,8 +104,8 @@ test('gates: other images (including python-matchid-* lookalikes) still fail the
     assert.ok(pyFailures.includes('interpreter usr/bin/python3.11'), `${otherName}: missing interpreter failure`);
     assert.ok(pyFailures.includes('library usr/lib/libpython3.11.so.1.0'), `${otherName}: missing libpython failure`);
     assert.ok(
-      pyFailures.includes('file opt/matchid-venv/lib/python3.11/site-packages/flask/__init__.py'),
-      `${otherName}: missing site-packages .py failure`,
+      pyFailures.includes('file usr/lib/python3.11/os.py'),
+      `${otherName}: missing stdlib .py failure`,
     );
     assert.ok(
       report.failures.some((f) => f.gate === 'apk-deps'),
@@ -148,6 +141,50 @@ test('gates: python-matchid keeps non-python gates active and rejects unapproved
   assert.ok(byGate('python').includes('file app/extra.py'));
   assert.ok(byGate('python').some((d) => d.startsWith('shebang usr/local/bin/helper:')));
   assert.ok(byGate('apk-deps').includes('other-pkg depends on python-3.11'));
+});
+
+test('gates: python-matchid keeps the setuid and user gates active', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-matchid-setuid-user-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const tarPath = buildImageTar(dir, {
+    files: { ...MATCHID_FILES, 'usr/bin/suid-helper': { content: 'ELF', mode: 0o4755 } },
+    symlinks: MATCHID_SYMLINKS,
+    apkDb: MATCHID_APK_DB,
+    user: '0',
+  });
+
+  const { status, report } = runGates('python-matchid', tarPath, dir);
+  assert.equal(status, 1);
+  assert.equal(report.ok, false);
+  assert.equal(report.failures.length, 2);
+  const byGate = (g) => report.failures.filter((f) => f.gate === g).map((f) => f.detail);
+  assert.equal(byGate('setuid').length, 1);
+  assert.match(byGate('setuid')[0], /usr\/bin\/suid-helper/);
+  assert.deepEqual(byGate('user'), ['runs as "0"']);
+});
+
+test('gates: python-matchid now rejects the removed /opt/matchid-venv payload and deps package', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-matchid-venv-gone-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const tarPath = buildImageTar(dir, {
+    files: {
+      ...MATCHID_FILES,
+      'opt/matchid-venv/bin/flask': { content: '#!/opt/matchid-venv/bin/python3.11\n', mode: 0o755 },
+      'opt/matchid-venv/lib/python3.11/site-packages/flask/__init__.py': { content: '', mode: 0o644 },
+    },
+    symlinks: { ...MATCHID_SYMLINKS, 'opt/matchid-venv/bin/python3.11': '/usr/bin/python3.11' },
+    apkDb: `${MATCHID_APK_DB}\nP:python-matchid-deps\nV:1.0.0-r4\nD:python-3.11\n\n`,
+  });
+
+  const { status, report } = runGates('python-matchid', tarPath, dir);
+  assert.equal(status, 1);
+  assert.equal(report.ok, false);
+  const details = report.failures.map((f) => `${f.gate}: ${f.detail}`);
+  const joined = details.join(' | ');
+  assert.ok(details.includes('python: interpreter opt/matchid-venv/bin/python3.11'), joined);
+  assert.ok(details.some((d) => d.startsWith('python: shebang opt/matchid-venv/bin/flask:')), joined);
+  assert.ok(details.includes('python: file opt/matchid-venv/lib/python3.11/site-packages/flask/__init__.py'), joined);
+  assert.ok(details.includes('apk-deps: python-matchid-deps depends on python-3.11'), joined);
 });
 
 const PYDOC = { content: '#!/usr/bin/python3.11\nimport pydoc\n', mode: 0o755 };
@@ -190,14 +227,15 @@ test('gates: python-matchid has no entry-point exception: pydoc3.11 and any new 
 test('gates: python entry points are blocked in every other image', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-pydoc-deny-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const flask = MATCHID_FILES['opt/matchid-venv/bin/flask'];
-  const tarPath = buildImageTar(dir, { files: { 'usr/bin/pydoc3.11': PYDOC, 'opt/matchid-venv/bin/flask': flask } });
+  const tarPath = buildImageTar(dir, {
+    files: { 'usr/bin/pydoc3.11': PYDOC, 'usr/local/bin/py-tool': { content: '#!/usr/bin/python3.11\n', mode: 0o755 } },
+  });
   for (const otherName of ['other-runtime', 'python-matchid-copy']) {
     const { status, report } = runGates(otherName, tarPath, dir, ['--kind', 'runtime', '--budget', '100']);
     assert.equal(status, 1, `${otherName} must fail the python gate`);
     assert.deepEqual(shebangFailures(report), [
-      'shebang opt/matchid-venv/bin/flask: #!/opt/matchid-venv/bin/python3.11',
       'shebang usr/bin/pydoc3.11: #!/usr/bin/python3.11',
+      'shebang usr/local/bin/py-tool: #!/usr/bin/python3.11',
     ]);
   }
 });

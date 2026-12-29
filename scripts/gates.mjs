@@ -34,19 +34,17 @@ const JOB_SHELLS = ['sh', 'ash', 'busybox', ...(kind === 'jobs' ? spec.shells ||
 if (spec.shells && kind !== 'jobs') { console.error(`${name}: "shells" is only allowed on jobs images (kind ${kind})`); process.exit(2); }
 const PKG_MANAGERS = ['apk', 'apt', 'apt-get', 'dpkg', 'rpm', 'dnf', 'yum', 'microdnf', 'pip', 'pip3', 'npm', 'npx', 'yarn', 'pnpm', 'corepack'];
 // python-matchid is the sole image allowed to ship the Python 3.11 runtime (python-3.11 /
-// python-3.11-base + python-matchid-deps under /opt/matchid-venv). Exact image name match only;
+// python-3.11-base: interpreter binaries, libpython3.11.so and the /usr/lib/python3.11 stdlib;
+// the matchID deps venv under /opt/matchid-venv is no longer shipped). Exact image name match only;
 // every other image stays under the full python and apk-deps gates, and all non-Python gates
 // (shells, package managers, setuid, scanner, user, size) remain fully active for python-matchid.
 const MATCHID_IMAGE = 'python-matchid';
 const isMatchidImage = name === MATCHID_IMAGE;
-const MATCHID_PY_INTERPRETER = /^(usr\/bin|opt\/matchid-venv\/bin)\/python(3(\.11)?)?$/;
+const MATCHID_PY_INTERPRETER = /^usr\/bin\/python(3(\.11)?)?$/;
 const MATCHID_PY_LIB = /^usr\/lib\/libpython3\.11\.so(\.[0-9]+)*$/;
-const MATCHID_PY_ALLOW = [
-  /^usr\/lib\/python3\.11\//,
-  /^opt\/matchid-venv\/lib\/python3\.11\/site-packages\//,
-  /^opt\/matchid-venv\/bin\//,
-];
-const MATCHID_APK_DEP_PACKAGES = new Set(['python-3.11', 'python-3.11-base', 'python-matchid-deps']);
+const MATCHID_PY_ALLOW = [/^usr\/lib\/python3\.11\//];
+const MATCHID_APK_DEP_PACKAGES = new Set(['python-3.11', 'python-3.11-base']);
+// py3-pip-wheel / py3-setuptools-wheel stay allowed: python-3.11-base itself depends on them.
 const MATCHID_APK_DEP_ALLOW = /^(python-3\.11(-base)?|so:libpython3\.11\.so\.[0-9.]+|py3-(pip|setuptools)-wheel)([=<>~]|$)/;
 
 const PY_ALLOW = [
