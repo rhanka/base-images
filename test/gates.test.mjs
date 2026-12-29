@@ -150,59 +150,54 @@ test('gates: python-matchid keeps non-python gates active and rejects unapproved
   assert.ok(byGate('apk-deps').includes('other-pkg depends on python-3.11'));
 });
 
-const PYDOC = { 'usr/bin/pydoc3.11': { content: '#!/usr/bin/python3.11\nimport pydoc\n', mode: 0o755 } };
-const shebangFailures = (report) => report.failures.filter((f) => f.detail.startsWith('shebang ')).map((f) => f.detail);
+const PYDOC = { content: '#!/usr/bin/python3.11\nimport pydoc\n', mode: 0o755 };
+const shebangFailures = (report) => report.failures.filter((f) => f.detail.startsWith('shebang ')).map((f) => f.detail).sort();
 
-test('gates: python-matchid allows the pydoc3.11 entry point of python-3.11-base', (t) => {
+test('gates: python-matchid passes once pydoc3.11 is emptied by apko.yaml', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-matchid-pydoc-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const tarPath = buildImageTar(dir, {
-    files: { ...MATCHID_FILES, ...PYDOC },
+    files: { ...MATCHID_FILES, 'usr/bin/pydoc3.11': { content: '', mode: 0o444 } },
     symlinks: { ...MATCHID_SYMLINKS, 'usr/bin/pydoc3': 'pydoc3.11' },
     apkDb: MATCHID_APK_DB,
   });
-
   const { status, stdout, report } = runGates('python-matchid', tarPath, dir);
   assert.equal(status, 0, stdout);
   assert.deepEqual(report.failures, []);
+
+  const config = fs.readFileSync(path.join(ROOT, 'images/python-matchid/apko.yaml'), 'utf8');
+  assert.match(config, /- path: \/usr\/bin\/pydoc3\.11\n\s+type: empty-file\n/);
 });
 
-test('gates: the pydoc3.11 entry point stays blocked in every other image', (t) => {
+test('gates: python-matchid has no entry-point exception: pydoc3.11 and any new python script are blocked', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-matchid-scripts-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const tarPath = buildImageTar(dir, {
+    files: { ...MATCHID_FILES, 'usr/bin/pydoc3.11': PYDOC, 'usr/bin/new-tool': PYDOC, 'usr/local/bin/pydoc3.11': PYDOC },
+    symlinks: MATCHID_SYMLINKS,
+    apkDb: MATCHID_APK_DB,
+  });
+  const { status, report } = runGates('python-matchid', tarPath, dir);
+  assert.equal(status, 1);
+  assert.equal(report.failures.length, 3);
+  assert.deepEqual(shebangFailures(report), [
+    'shebang usr/bin/new-tool: #!/usr/bin/python3.11',
+    'shebang usr/bin/pydoc3.11: #!/usr/bin/python3.11',
+    'shebang usr/local/bin/pydoc3.11: #!/usr/bin/python3.11',
+  ]);
+});
+
+test('gates: python entry points are blocked in every other image', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-pydoc-deny-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const tarPath = buildImageTar(dir, { files: PYDOC });
-
+  const flask = MATCHID_FILES['opt/matchid-venv/bin/flask'];
+  const tarPath = buildImageTar(dir, { files: { 'usr/bin/pydoc3.11': PYDOC, 'opt/matchid-venv/bin/flask': flask } });
   for (const otherName of ['other-runtime', 'python-matchid-copy']) {
     const { status, report } = runGates(otherName, tarPath, dir, ['--kind', 'runtime', '--budget', '100']);
     assert.equal(status, 1, `${otherName} must fail the python gate`);
-    assert.deepEqual(report.failures.map((f) => [f.gate, f.detail]), [['python', 'shebang usr/bin/pydoc3.11: #!/usr/bin/python3.11']]);
+    assert.deepEqual(shebangFailures(report), [
+      'shebang opt/matchid-venv/bin/flask: #!/opt/matchid-venv/bin/python3.11',
+      'shebang usr/bin/pydoc3.11: #!/usr/bin/python3.11',
+    ]);
   }
-});
-
-test('gates: python-matchid still blocks any other python script, and pydoc3.11 with another interpreter', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-matchid-evil-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const script = PYDOC['usr/bin/pydoc3.11'];
-  const evil = buildImageTar(path.join(dir, 'evil'), {
-    files: { ...MATCHID_FILES, ...PYDOC, 'usr/bin/evil-tool': script, 'usr/bin/pydoc3.11-evil': script, 'usr/local/bin/pydoc3.11': script },
-    symlinks: MATCHID_SYMLINKS,
-    apkDb: MATCHID_APK_DB,
-  });
-  const evilRun = runGates('python-matchid', evil, dir);
-  assert.equal(evilRun.status, 1);
-  assert.equal(evilRun.report.failures.length, 3);
-  assert.deepEqual(shebangFailures(evilRun.report).sort(), [
-    'shebang usr/bin/evil-tool: #!/usr/bin/python3.11',
-    'shebang usr/bin/pydoc3.11-evil: #!/usr/bin/python3.11',
-    'shebang usr/local/bin/pydoc3.11: #!/usr/bin/python3.11',
-  ]);
-
-  const swapped = buildImageTar(path.join(dir, 'swapped'), {
-    files: { ...MATCHID_FILES, 'usr/bin/pydoc3.11': { content: '#!/tmp/python3.11\n', mode: 0o755 } },
-    symlinks: MATCHID_SYMLINKS,
-    apkDb: MATCHID_APK_DB,
-  });
-  const swappedRun = runGates('python-matchid', swapped, dir);
-  assert.equal(swappedRun.status, 1);
-  assert.deepEqual(shebangFailures(swappedRun.report), ['shebang usr/bin/pydoc3.11: #!/tmp/python3.11']);
 });

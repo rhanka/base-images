@@ -38,6 +38,14 @@ paths:
     uid: 65532
     gid: 65532
     permissions: 0o755
+  # python-3.11-base ships one python entry-point script, pydoc3.11, which the backend does not use. apko
+  # 1.4.17 has no delete mutation and no package file filter; empty-file truncates the packaged file before
+  # the layers are written, so the script is in no layer. A 0-byte, non-executable file stays at the path.
+  - path: /usr/bin/pydoc3.11
+    type: empty-file
+    uid: 0
+    gid: 0
+    permissions: 0o444
 entrypoint:
   command: /usr/bin/python3.11
 
