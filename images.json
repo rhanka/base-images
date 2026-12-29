@@ -204,13 +204,11 @@
       "track": "3.11",
       "kind": "runtime",
       "budgetMB": 260,
-      "platform": [
-        "python-matchid-deps"
-      ],
+      "platform": [],
       "smoke": [
         [
           "-c",
-          "import sys, importlib.metadata as m, flask, werkzeug, smart_open, boto3; print(sys.version.split()[0], 'flask', m.version('Flask'), 'werkzeug', m.version('Werkzeug'), 'smart_open', m.version('smart-open'), 'boto3', m.version('boto3'))"
+          "import sys, ssl, sqlite3, lzma, bz2, ctypes, hashlib; print(sys.version.split()[0], ssl.OPENSSL_VERSION)"
         ]
       ]
     }

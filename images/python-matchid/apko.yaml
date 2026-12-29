@@ -1,7 +1,7 @@
-# python-matchid:3.11 runtime image for matchID: Wolfi python-3.11 + the published melange workshop
-# package python-matchid-deps (1.0.0-r4, installed under /opt/matchid-venv).
-# Consumed from the immutable apk-python-matchid-deps-1.0.0-r4 GitHub release via build-only apko
-# flags (-b/-k) driven by images.json "platform" and scripts/apks.mjs, matching geo-gdal/node.
+# python-matchid:3.11 runtime image for matchID: Wolfi python-3.11 only.
+# The matchID dependencies are NOT shipped (joint decision k8s+matchID+swarm, 2026-12-29): the sole
+# consumer installs its pinned deps in its own builder stage, so the former /opt/matchid-venv
+# environment (melange package python-matchid-deps) was dead weight in every consumer image.
 # Runtime image: no shell, no package manager.
 contents:
   keyring:
@@ -13,7 +13,6 @@ contents:
     - ca-certificates-bundle
     - tzdata
     - python-3.11
-    - python-matchid-deps
 accounts:
   groups:
     - groupname: nonroot
@@ -52,7 +51,6 @@ entrypoint:
 environment:
   PATH: /usr/sbin:/sbin:/usr/bin:/bin
   SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
-  PYTHONPATH: /opt/matchid-venv/lib/python3.11/site-packages
 
 annotations:
   org.opencontainers.image.source: https://github.com/rhanka/base-images

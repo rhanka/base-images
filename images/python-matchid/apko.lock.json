@@ -2,7 +2,7 @@
   "version": "v1",
   "config": {
     "name": "images/python-matchid/apko.yaml",
-    "checksum": "sha256-5+4MgLCDcc8aMurp8fSmmA1cX3iKKfMpHlwKIzGlVxs="
+    "checksum": "sha256-17eB6etS2duEiXKdFifUIO4GkxXNqHTOC3zXrC1A8z4="
   },
   "contents": {
     "keyring": [
@@ -693,25 +693,6 @@
         "checksum": "Q1y20RYsGq5d4UXNFsn26E1emO4sk="
       },
       {
-        "name": "python-matchid-deps",
-        "url": "./apks/python-matchid-deps-1.0.0-r4/x86_64/python-matchid-deps-1.0.0-r4.apk",
-        "version": "1.0.0-r4",
-        "architecture": "x86_64",
-        "signature": {
-          "range": "bytes=0-723",
-          "checksum": "sha1-4eSk5bfZYZgjY8MbnGk3jvOEJC0="
-        },
-        "control": {
-          "range": "bytes=724-3914",
-          "checksum": "sha1-aQ3o/F8wsOCN8hfmO+CfPk/MUgk="
-        },
-        "data": {
-          "range": "bytes=3915-182757543",
-          "checksum": "sha256-VBgyy0991VWdmfQtkXUpk1b022o6WQNNLsaPDFrNNwQ="
-        },
-        "checksum": "Q1aQ3o/F8wsOCN8hfmO+CfPk/MUgk="
-      },
-      {
         "name": "tzdata",
         "url": "https://packages.wolfi.dev/os/x86_64/tzdata-2026f-r1.apk",
         "version": "2026f-r1",
@@ -1394,25 +1375,6 @@
           "checksum": "sha256-ZUo2gsfDB0uz/Na+Hp231dqAWEV03IecWn9e/a7pFHw="
         },
         "checksum": "Q1Za+EUhjEpn+JFguUJYJZKoGTevc="
-      },
-      {
-        "name": "python-matchid-deps",
-        "url": "./apks/python-matchid-deps-1.0.0-r4/aarch64/python-matchid-deps-1.0.0-r4.apk",
-        "version": "1.0.0-r4",
-        "architecture": "aarch64",
-        "signature": {
-          "range": "bytes=0-723",
-          "checksum": "sha1-UH+8k3ilhPjLHk12L+/GeSlGl8o="
-        },
-        "control": {
-          "range": "bytes=724-3888",
-          "checksum": "sha1-Mha5+kt+brOMPDIFG2XdNcnar3s="
-        },
-        "data": {
-          "range": "bytes=3889-172484077",
-          "checksum": "sha256-pufMjNS1z4qweGe/Kgsj/zZsbpL/L0pwKSKtKfqwbgw="
-        },
-        "checksum": "Q1Mha5+kt+brOMPDIFG2XdNcnar3s="
       },
       {
         "name": "tzdata",
