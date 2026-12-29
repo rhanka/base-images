@@ -5,11 +5,13 @@
 //
 // Gates (design r2 section 5.5):
 //   python      no interpreter, no libpython, no python shebang, no *.py outside the inert allowlist
+//               (narrow exception for image python-matchid only; see MATCHID_IMAGE)
 //   shell       runtime images: none of sh/ash/bash/dash/busybox/...; jobs images: busybox, plus the shells
 //               listed in the image's images.json "shells" (jobs images only, e.g. toolbox-bash: ["bash"])
 //   pkgmgr      no apk/npm/pip/... outside dev images
 //   setuid      no setuid/setgid file
 //   apk-deps    runtime images: no installed package depends on a shell; no image depends on Python
+//               (except python-matchid's declared python-3.11 / py3-*wheel / so:libpython3.11 deps)
 //   scanner     /etc/os-release and the apk installed database are present (grype matches the Wolfi feed)
 //   user        image config runs as 65532
 //   size        amd64 compressed size within images.json budgetMB
@@ -31,6 +33,22 @@ const SHELLS = ['sh', 'ash', 'bash', 'dash', 'busybox', 'zsh', 'ksh', 'mksh', 'c
 const JOB_SHELLS = ['sh', 'ash', 'busybox', ...(kind === 'jobs' ? spec.shells || [] : [])];
 if (spec.shells && kind !== 'jobs') { console.error(`${name}: "shells" is only allowed on jobs images (kind ${kind})`); process.exit(2); }
 const PKG_MANAGERS = ['apk', 'apt', 'apt-get', 'dpkg', 'rpm', 'dnf', 'yum', 'microdnf', 'pip', 'pip3', 'npm', 'npx', 'yarn', 'pnpm', 'corepack'];
+// python-matchid is the sole image allowed to ship the Python 3.11 runtime (python-3.11 /
+// python-3.11-base + python-matchid-deps under /opt/matchid-venv). Exact image name match only;
+// every other image stays under the full python and apk-deps gates, and all non-Python gates
+// (shells, package managers, setuid, scanner, user, size) remain fully active for python-matchid.
+const MATCHID_IMAGE = 'python-matchid';
+const isMatchidImage = name === MATCHID_IMAGE;
+const MATCHID_PY_INTERPRETER = /^(usr\/bin|opt\/matchid-venv\/bin)\/python(3(\.11)?)?$/;
+const MATCHID_PY_LIB = /^usr\/lib\/libpython3\.11\.so(\.[0-9]+)*$/;
+const MATCHID_PY_ALLOW = [
+  /^usr\/lib\/python3\.11\//,
+  /^opt\/matchid-venv\/lib\/python3\.11\/site-packages\//,
+  /^opt\/matchid-venv\/bin\//,
+];
+const MATCHID_APK_DEP_PACKAGES = new Set(['python-3.11', 'python-3.11-base', 'python-matchid-deps']);
+const MATCHID_APK_DEP_ALLOW = /^(python-3\.11(-base)?|so:libpython3\.11\.so\.[0-9.]+|py3-(pip|setuptools)-wheel)([=<>~]|$)/;
+
 const PY_ALLOW = [
   /^usr\/lib\/libstdc\+\+\.so\.[0-9.]+-gdb\.py$/,
   /^usr\/share\/gdb\//,
@@ -38,6 +56,7 @@ const PY_ALLOW = [
   /^usr\/share\/doc\//,
   /^usr\/share\/bash-completion\//,
   ...(kind === 'dev' ? [/^usr\/lib\/node_modules\/(npm\/node_modules\/)?node-gyp\//] : []),
+  ...(isMatchidImage ? MATCHID_PY_ALLOW : []),
 ];
 const BIN_DIRS = /^(usr\/)?(local\/)?s?bin\//;
 
@@ -82,8 +101,12 @@ for (const m of manifest) {
     // setuid / setgid
     if (/[sS]/.test(e.mode[3]) || /[sS]/.test(e.mode[6])) fail(arch, 'setuid', `${e.mode} ${e.path}`);
     // python
-    if (/^python[0-9.]*$/.test(base) || /^pypy/.test(base)) fail(arch, 'python', `interpreter ${e.path}`);
-    if (/^libpython/.test(base)) fail(arch, 'python', `library ${e.path}`);
+    if ((/^python[0-9.]*$/.test(base) || /^pypy/.test(base)) && !(isMatchidImage && MATCHID_PY_INTERPRETER.test(e.path))) {
+      fail(arch, 'python', `interpreter ${e.path}`);
+    }
+    if (/^libpython/.test(base) && !(isMatchidImage && MATCHID_PY_LIB.test(e.path))) {
+      fail(arch, 'python', `library ${e.path}`);
+    }
     const allowed = PY_ALLOW.some((re) => re.test(e.path));
     if (base.endsWith('.py') || base.endsWith('.pyc')) {
       if (allowed) inertPy++;
@@ -119,7 +142,8 @@ for (const m of manifest) {
       packages.push(`${P}-${V}`);
       const deps = ((rec.match(/^D:(.*)$/m) || [])[1] || '').split(/\s+/).filter(Boolean);
       for (const d of deps) {
-        if (/^(cmd:)?python|^so:libpython|^py3-/.test(d)) fail(arch, 'apk-deps', `${P} depends on ${d}`);
+        const matchidPythonDep = isMatchidImage && MATCHID_APK_DEP_PACKAGES.has(P) && MATCHID_APK_DEP_ALLOW.test(d);
+        if (!matchidPythonDep && /^(cmd:)?python|^so:libpython|^py3-/.test(d)) fail(arch, 'apk-deps', `${P} depends on ${d}`);
         if (kind === 'runtime' && /^(cmd:(bash|sh|ash|dash|busybox)|\/bin\/sh|busybox|bash)(=|$)/.test(d)) fail(arch, 'apk-deps', `${P} depends on ${d}`);
       }
     }
