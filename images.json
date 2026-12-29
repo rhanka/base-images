@@ -199,6 +199,18 @@
           "node --version && npm --version"
         ]
       ]
+    },
+    "python-matchid": {
+      "track": "3.11",
+      "kind": "runtime",
+      "budgetMB": 260,
+      "platform": [],
+      "smoke": [
+        [
+          "-c",
+          "import sys, ssl, sqlite3, lzma, bz2, ctypes, hashlib; print(sys.version.split()[0], ssl.OPENSSL_VERSION)"
+        ]
+      ]
     }
   }
 }

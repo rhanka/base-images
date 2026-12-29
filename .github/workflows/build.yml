@@ -210,6 +210,16 @@ jobs:
           name: result-${{ matrix.image }}
           path: results/
           if-no-files-found: ignore
+      - name: Upload the unpublished image (one tar, both architectures)
+        # publish=false only: lets consumers trial a gated image without a registry publish.
+        if: env.PUBLISH != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.image }}-multiarch
+          path: out/a/image.tar
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0 # layers are already compressed
 
   e2e-playwright:
     # Playwright's own Chromium headless shell on the Wolfi e2e image, both architectures.
@@ -243,7 +253,9 @@ jobs:
           echo "### e2e playwright ($p): $(tail -1 trial.log)" >> "$GITHUB_STEP_SUMMARY"
 
   collect:
-    needs: image
+    # Always runs, so the results of the images that passed are still output; then fails unless every image
+    # job succeeded and every image of the matrix has a result with ok=true.
+    needs: [matrix, image]
     if: always()
     runs-on: ubuntu-24.04
     outputs:
@@ -259,6 +271,26 @@ jobs:
           if compgen -G 'results/*.json' > /dev/null; then r=$(jq -sc '.' results/*.json); else r='[]'; fi
           echo "results=$r" >> "$GITHUB_OUTPUT"
           echo "$r" | jq .
+      - name: Fail unless every image job succeeded with an ok result
+        if: always()
+        env:
+          MATRIX_RESULT: ${{ needs.matrix.result }}
+          IMAGE_RESULT: ${{ needs.image.result }}
+          EXPECTED: ${{ needs.matrix.outputs.images }}
+        run: |
+          set -euo pipefail
+          bad=0
+          [ "$MATRIX_RESULT" = success ] || { echo "::error::matrix job: $MATRIX_RESULT"; bad=1; }
+          [ "$IMAGE_RESULT" = success ] || { echo "::error::image job: $IMAGE_RESULT"; bad=1; }
+          names=$(jq -r '.[]' <<< "${EXPECTED:-[]}") || { echo "::error::unreadable image list"; exit 1; }
+          [ -n "$names" ] || { echo "::error::no image was built"; exit 1; }
+          for n in $names; do
+            f="results/$n.json"
+            if [ ! -s "$f" ]; then echo "::error::$n: result missing"; bad=1
+            elif ! jq -e --arg n "$n" '.image == $n and .ok == true' "$f" > /dev/null; then echo "::error::$n: result is not ok"; bad=1
+            fi
+          done
+          exit "$bad"
 
   mirror:
     # Copy every Wolfi apk named in the committed locks to this repository's releases (design r2,
