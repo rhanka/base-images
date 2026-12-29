@@ -46,6 +46,9 @@ const MATCHID_PY_ALLOW = [
   /^opt\/matchid-venv\/lib\/python3\.11\/site-packages\//,
   /^opt\/matchid-venv\/bin\//,
 ];
+// Entry-point scripts outside MATCHID_PY_ALLOW: exact path -> exact shebang. Enumerated from the built image
+// (amd64 and arm64): pydoc3.11, owned by python-3.11-base, is the only one (pydoc3 is a symlink to it).
+const MATCHID_PY_ENTRYPOINTS = new Map([['usr/bin/pydoc3.11', '#!/usr/bin/python3.11']]);
 const MATCHID_APK_DEP_PACKAGES = new Set(['python-3.11', 'python-3.11-base', 'python-matchid-deps']);
 const MATCHID_APK_DEP_ALLOW = /^(python-3\.11(-base)?|so:libpython3\.11\.so\.[0-9.]+|py3-(pip|setuptools)-wheel)([=<>~]|$)/;
 
@@ -118,7 +121,9 @@ for (const m of manifest) {
       const n = fs.readSync(fd, buf, 0, 128, 0);
       fs.closeSync(fd);
       const head = buf.subarray(0, n).toString('latin1');
-      if (head.startsWith('#!') && /python/.test(head.split('\n')[0])) fail(arch, 'python', `shebang ${e.path}: ${head.split('\n')[0]}`);
+      const shebang = head.split('\n')[0];
+      const matchidEntrypoint = isMatchidImage && MATCHID_PY_ENTRYPOINTS.get(e.path) === shebang;
+      if (shebang.startsWith('#!') && /python/.test(shebang) && !matchidEntrypoint) fail(arch, 'python', `shebang ${e.path}: ${shebang}`);
     }
     // shells and package managers (by name, in a bin directory)
     if (BIN_DIRS.test(e.path) || type === 'l') {
