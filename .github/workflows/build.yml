@@ -210,6 +210,16 @@ jobs:
           name: result-${{ matrix.image }}
           path: results/
           if-no-files-found: ignore
+      - name: Upload the unpublished image (one tar, both architectures)
+        # publish=false only: lets consumers trial a gated image without a registry publish.
+        if: env.PUBLISH != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-${{ matrix.image }}-multiarch
+          path: out/a/image.tar
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0 # layers are already compressed
 
   e2e-playwright:
     # Playwright's own Chromium headless shell on the Wolfi e2e image, both architectures.
