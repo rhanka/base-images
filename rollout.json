@@ -89,6 +89,14 @@
       "lockSha256": "263c656422633d1fa4d5475c24841b0932917448f299a1c8c80e52416fac55e1",
       "since": "2026-12-23",
       "rollout": "2026-12-23"
+    },
+    "python-matchid": {
+      "ref": "ghcr.io/rhanka/base/python-matchid",
+      "track": "3.11",
+      "digest": "sha256:42bd6464a2e17a9234b471738cd0b8d429f7ef6d0ba8576f150bcb177fd741cb",
+      "lockSha256": "e88092c5c40659e2c7a589d9a2c957cc796dc7c39edcdc43d5807e06a5da8e02",
+      "since": "2026-12-30",
+      "rollout": "2026-12-30"
     }
   },
   "rollouts": [
@@ -602,7 +610,26 @@
         "GHSA-6x5v-fg4j-mr8r",
         "GHSA-96c9-9hf6-38qm"
       ]
+    },
+    {
+      "id": "2026-12-30",
+      "date": "2026-12-30",
+      "reason": "initial",
+      "lane": "routine",
+      "deadline": null,
+      "images": {
+        "python-matchid": {
+          "ref": "ghcr.io/rhanka/base/python-matchid",
+          "track": "3.11",
+          "from": null,
+          "to": "sha256:42bd6464a2e17a9234b471738cd0b8d429f7ef6d0ba8576f150bcb177fd741cb",
+          "reasons": [
+            "initial"
+          ]
+        }
+      },
+      "ids": []
     }
   ],
-  "updated": "2026-12-23T12:44:53.716Z"
+  "updated": "2026-12-30T13:07:08.619Z"
 }
