@@ -32,8 +32,8 @@ environment:
       - libgeotiff-dev
       - libjpeg-turbo-dev
       - libpng-dev
-      - ninja-build
       - proj-dev
+      - samurai # Wolfi provides /usr/bin/ninja for the CMake Ninja generator.
       - sqlite-dev
       - tiff-dev
       - zlib-dev
