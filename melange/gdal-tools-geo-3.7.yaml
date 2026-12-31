@@ -46,6 +46,8 @@ pipeline:
   - name: Build GDAL with the geo drivers
     runs: |
       # Keep built-in drivers and opt in to common formats with the Wolfi libraries above.
+      # Skip zstd discovery because Wolfi's CMake static target points to a missing libzstd.a.
+      # This disables GDAL's zstd dataset reads and writes while preserving other codecs.
       cmake -S . -B build -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr \
@@ -70,6 +72,8 @@ pipeline:
         -DGDAL_USE_SQLITE3=ON \
         -DGDAL_USE_TIFF=ON \
         -DGDAL_USE_ZLIB=ON \
+        -DGDAL_USE_ZSTD=OFF \
+        -DCMAKE_DISABLE_FIND_PACKAGE_ZSTD=ON \
         -DGDAL_BUILD_OPTIONAL_DRIVERS=OFF \
         -DOGR_BUILD_OPTIONAL_DRIVERS=OFF \
         -DGDAL_ENABLE_DRIVER_JPEG=ON \
