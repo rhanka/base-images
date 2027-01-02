@@ -19,6 +19,7 @@ workshop for the few packages Wolfi does not provide the way we need them. Publi
 | `ghcr.io/rhanka/base/toolbox-bash` | `1` | jobs, tenant variant | busybox, bash 5, libgcc, curl, jq, CA, tzdata (no s5cmd, psql or kubectl) for Jobs that run bash scripts and glibc binaries linked against `libgcc_s` (Rust) |
 | `ghcr.io/rhanka/base/node-dev` | `26` | dev | `node` + npm, busybox, bash, git, apk-tools (build stages, CI, dev containers) |
 | `ghcr.io/rhanka/base/geo-gdal` | `26` | runtime, tenant variant (geo) | `node` + `gdal-tools-geo` (`ogr2ogr`, `ogrinfo`, `gdalinfo`, `gdal_translate`, `gdalsrsinfo`) + the Wolfi `gdal` library; no shell |
+| `ghcr.io/rhanka/base/geo-gdal37` | `26` | runtime, tenant variant (geo) | `node` + `gdal-tools-geo-3.7` (source-built GDAL 3.7.3: `ogr2ogr`, `ogrinfo`, `gdalinfo`, `gdal_translate`, `gdalsrsinfo` + `libgdal` + data); no shell |
 | `ghcr.io/rhanka/base/e2e` | `26` | dev | `node-dev` + the shared libraries and fonts Chromium headless needs; the browser comes from your Playwright version |
 
 Common contract: uid/gid 65532, no setuid/setgid file, read-only root filesystem compatible (write under
